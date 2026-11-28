@@ -382,7 +382,9 @@ jobs:
 
 
   # ============================================================
-  # macOS DMG — Intel x64 (macos-15-intel) + Apple Silicon arm64 (macos-14).
+  # macOS DMG — Intel x64 (macos-15-intel) + Apple Silicon arm64 (macos-15).
+  #
+  # macos-14 was retired too ("The configuration 'macos-14-arm64-us-default' is not supported").
   #
   # macos-13 (the previous x64 image) was retired by GitHub in December 2025 — a job
   # targeting it queues forever since no runner ever claims it. macos-15-intel is GitHub's
@@ -404,7 +406,7 @@ jobs:
           - os: macos-15-intel
             arch: x64
             artifact: debt-tracker-dmg-macos-x64
-          - os: macos-14
+          - os: macos-15
             arch: arm64
             artifact: debt-tracker-dmg-macos-arm64
 
