@@ -137,10 +137,7 @@ fun AuthScreen(
         onToggleMode = { viewModel.onIntent(AuthIntent.ToggleMode) },
         resetActions = PasswordResetActions(
             onEmailChange = { viewModel.onIntent(AuthIntent.ResetEmailChanged(it)) },
-            onCodeChange = { viewModel.onIntent(AuthIntent.ResetCodeChanged(it)) },
-            onNewPasswordChange = { viewModel.onIntent(AuthIntent.ResetNewPasswordChanged(it)) },
-            onSendCode = { viewModel.onIntent(AuthIntent.SendResetCode) },
-            onConfirm = { viewModel.onIntent(AuthIntent.ConfirmPasswordReset) },
+            onSendLink = { viewModel.onIntent(AuthIntent.SendResetLink) },
             onDismiss = { viewModel.onIntent(AuthIntent.DismissPasswordReset) },
         ),
     )
@@ -427,16 +424,13 @@ private fun SocialSignInButton(
 /** Callbacks of [PasswordResetDialog] — grouped so [AuthContent]'s signature stays readable. */
 private data class PasswordResetActions(
     val onEmailChange: (String) -> Unit = {},
-    val onCodeChange: (String) -> Unit = {},
-    val onNewPasswordChange: (String) -> Unit = {},
-    val onSendCode: () -> Unit = {},
-    val onConfirm: () -> Unit = {},
+    val onSendLink: () -> Unit = {},
     val onDismiss: () -> Unit = {},
 )
 
 /**
- * "Forgot password?" — step 1 asks for the email and sends a one-time code; step 2 takes that code
- * plus a new password. Code-based so it works identically on every platform (no deep link needed).
+ * "Forgot password?" — asks for the email and sends a link to the reset web page (works from any
+ * device the email is opened on), then confirms where it went.
  */
 @Composable
 private fun PasswordResetDialog(state: PasswordResetState, actions: PasswordResetActions) {
@@ -448,10 +442,10 @@ private fun PasswordResetDialog(state: PasswordResetState, actions: PasswordRese
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Spacing.md)) {
                 BodyText(
-                    if (state.codeSent) strings.authExtra.resetCodeSent(state.email) else strings.authExtra.resetBody,
+                    if (state.linkSent) strings.authExtra.resetLinkSent(state.email) else strings.authExtra.resetBody,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                if (!state.codeSent) {
+                if (!state.linkSent) {
                     OutlinedTextField(
                         value = state.email,
                         onValueChange = actions.onEmailChange,
@@ -459,46 +453,34 @@ private fun PasswordResetDialog(state: PasswordResetState, actions: PasswordRese
                         singleLine = true,
                         enabled = !state.isLoading,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = { actions.onSendCode() }),
+                        keyboardActions = KeyboardActions(onSend = { actions.onSendLink() }),
                         modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.EmailAddress }.testTag("authReset_emailField"),
-                    )
-                } else {
-                    OutlinedTextField(
-                        value = state.code,
-                        onValueChange = actions.onCodeChange,
-                        label = { Text(strings.authExtra.resetCode) },
-                        singleLine = true,
-                        enabled = !state.isLoading,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next),
-                        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.SmsOtpCode }.testTag("authReset_codeField"),
-                    )
-                    PasswordField(
-                        value = state.newPassword,
-                        onValueChange = actions.onNewPasswordChange,
-                        label = strings.authExtra.newPassword,
-                        enabled = !state.isLoading,
-                        onImeAction = { actions.onConfirm() },
-                        contentType = ContentType.NewPassword,
-                        modifier = Modifier.fillMaxWidth().testTag("authReset_newPasswordField"),
                     )
                 }
                 state.error?.let { CaptionText(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
-            LoadingButton(
-                onClick = { if (state.codeSent) actions.onConfirm() else actions.onSendCode() },
-                isLoading = state.isLoading,
-                modifier = Modifier.testTag("authReset_confirmButton"),
-                label = { Text(if (state.codeSent) strings.authExtra.resetSave else strings.authExtra.resetSendCode) },
-            )
+            if (state.linkSent) {
+                TextButton(onClick = actions.onDismiss, modifier = Modifier.testTag("authReset_doneButton")) {
+                    Text(strings.authExtra.resetDone)
+                }
+            } else {
+                LoadingButton(
+                    onClick = actions.onSendLink,
+                    isLoading = state.isLoading,
+                    modifier = Modifier.testTag("authReset_confirmButton"),
+                    label = { Text(strings.authExtra.resetSendLink) },
+                )
+            }
         },
         dismissButton = {
-            TextButton(onClick = actions.onDismiss, enabled = !state.isLoading) { Text(strings.cancel) }
+            if (!state.linkSent) {
+                TextButton(onClick = actions.onDismiss, enabled = !state.isLoading) { Text(strings.cancel) }
+            }
         },
     )
 }
-
 /** Wraps the sign-up-only fields shared by both halves of the form (around the always-visible password field). */
 @Composable
 private fun SignUpOnlyFields(visible: Boolean, content: @Composable ColumnScope.() -> Unit) {
@@ -602,7 +584,7 @@ private fun AuthScreenResetEmailPreview() = DebtTrackerPreview(darkTheme = false
 private fun AuthScreenResetCodePreview() = DebtTrackerPreview(darkTheme = true) {
     Preview(
         AuthState(
-            passwordReset = PasswordResetState(email = "test@example.com", codeSent = true, code = "1234", error = "Невірний або прострочений код"),
+            passwordReset = PasswordResetState(email = "test@example.com", linkSent = true),
         ),
     )
 }

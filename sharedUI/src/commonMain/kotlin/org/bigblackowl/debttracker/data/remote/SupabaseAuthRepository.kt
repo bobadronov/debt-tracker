@@ -2,7 +2,6 @@ package org.bigblackowl.debttracker.data.remote
 
 import io.github.aakira.napier.Napier
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -15,12 +14,27 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import io.ktor.client.HttpClient
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.bigblackowl.debttracker.BuildConfig
 import org.bigblackowl.debttracker.domain.repository.AuthRepository
 
 private const val AVATAR_BUCKET = "avatars"
+
+/** Static landing page of the recovery email (legal/reset-password.html, deployed by deploy-pages.yml). */
+private const val PASSWORD_RESET_PAGE = "https://bobadronov.github.io/debt-tracker/reset-password.html"
 
 @Serializable
 private data class ProfileDto(
@@ -45,6 +59,7 @@ private data class ProfileUpdateDto(
 /** [AuthRepository] backed by Supabase Auth (email/password) + `profiles.avatar_url` (Storage bucket `avatars`). */
 class SupabaseAuthRepository(
     private val client: SupabaseClient,
+    private val httpClient: HttpClient,
     scope: CoroutineScope,
 ) : AuthRepository {
 
@@ -106,13 +121,18 @@ class SupabaseAuthRepository(
         }
     }
 
-    override suspend fun sendPasswordResetCode(email: String): Result<Unit> = runCatching {
-        client.auth.resetPasswordForEmail(email)
-    }
-
-    override suspend fun resetPasswordWithCode(email: String, code: String, newPassword: String): Result<Unit> = runCatching {
-        client.auth.verifyEmailOtp(type = OtpType.Email.RECOVERY, email = email, token = code)
-        client.auth.updateUser { password = newPassword }
+    override suspend fun sendPasswordResetLink(email: String): Result<Unit> = runCatching {
+        // A plain /recover call instead of client.auth.resetPasswordForEmail: the client runs the PKCE
+        // flow, which would attach a code challenge whose verifier lives only in this app instance, so
+        // the link couldn't be finished in the browser it opens in. Without it Supabase redirects to the
+        // page with the recovery session in the URL fragment, and the page sets the password itself.
+        val response = httpClient.post("${BuildConfig.SUPABASE_URL}/auth/v1/recover") {
+            parameter("redirect_to", PASSWORD_RESET_PAGE)
+            header("apikey", BuildConfig.SUPABASE_ANON_KEY)
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("email", email) })
+        }
+        check(response.status.isSuccess()) { "recover failed: ${response.status} ${response.bodyAsText()}" }
     }
 
     override suspend fun signOut() {

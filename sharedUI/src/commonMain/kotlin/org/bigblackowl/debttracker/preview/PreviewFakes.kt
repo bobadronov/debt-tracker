@@ -387,8 +387,7 @@ class FakeAuthRepository : AuthRepository {
 
     override suspend fun signUp(email: String, password: String): Result<Unit> = Result.success(Unit)
     override suspend fun signIn(email: String, password: String): Result<Unit> = Result.success(Unit)
-    override suspend fun sendPasswordResetCode(email: String): Result<Unit> = Result.success(Unit)
-    override suspend fun resetPasswordWithCode(email: String, code: String, newPassword: String): Result<Unit> = Result.success(Unit)
+    override suspend fun sendPasswordResetLink(email: String): Result<Unit> = Result.success(Unit)
     override suspend fun signOut() = Unit
     override suspend fun updateAvatar(bytes: ByteArray, fileExtension: String): Result<String> = Result.success("")
     override suspend fun updateProfile(displayName: String, phone: String?): Result<Unit> = Result.success(Unit)

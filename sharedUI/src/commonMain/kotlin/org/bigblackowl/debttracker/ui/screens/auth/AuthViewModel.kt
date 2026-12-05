@@ -68,10 +68,7 @@ class AuthViewModel(
             }
             AuthIntent.DismissPasswordReset -> _state.update { it.copy(passwordReset = null) }
             is AuthIntent.ResetEmailChanged -> updateReset { it.copy(email = intent.value, error = null) }
-            is AuthIntent.ResetCodeChanged -> updateReset { it.copy(code = intent.value.filter(Char::isDigit), error = null) }
-            is AuthIntent.ResetNewPasswordChanged -> updateReset { it.copy(newPassword = intent.value, error = null) }
-            AuthIntent.SendResetCode -> sendResetCode()
-            AuthIntent.ConfirmPasswordReset -> confirmPasswordReset()
+            AuthIntent.SendResetLink -> sendResetLink()
         }
     }
 
@@ -114,9 +111,6 @@ class AuthViewModel(
     }
 
     private companion object {
-        /** Supabase email OTPs are 6 digits by default (configurable up to 10). */
-        const val RESET_CODE_MIN_LENGTH = 6
-
         /** How long after returning to the app a social flow may still deliver its session. */
         val RESUME_GRACE = 3.seconds
     }
@@ -124,7 +118,7 @@ class AuthViewModel(
     private inline fun updateReset(transform: (PasswordResetState) -> PasswordResetState) =
         _state.update { state -> state.passwordReset?.let { state.copy(passwordReset = transform(it)) } ?: state }
 
-    private fun sendResetCode() {
+    private fun sendResetLink() {
         val reset = _state.value.passwordReset ?: return
         if (reset.isLoading) return
         val email = reset.email.trim()
@@ -134,37 +128,11 @@ class AuthViewModel(
         }
         updateReset { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            authRepository.sendPasswordResetCode(email)
-                .onSuccess { updateReset { it.copy(isLoading = false, codeSent = true, email = email) } }
+            authRepository.sendPasswordResetLink(email)
+                .onSuccess { updateReset { it.copy(isLoading = false, linkSent = true, email = email) } }
                 .onFailure { e ->
-                    Napier.w(tag = "AuthViewModel", throwable = e) { "sendPasswordResetCode failed" }
+                    Napier.w(tag = "AuthViewModel", throwable = e) { "sendPasswordResetLink failed" }
                     updateReset { it.copy(isLoading = false, error = strings.auth.error) }
-                }
-        }
-    }
-
-    private fun confirmPasswordReset() {
-        val reset = _state.value.passwordReset ?: return
-        if (reset.isLoading || !reset.codeSent) return
-        if (reset.code.length < RESET_CODE_MIN_LENGTH) {
-            updateReset { it.copy(error = strings.authExtra.resetCodeInvalid) }
-            return
-        }
-        if (!isStrongEnoughPassword(reset.newPassword)) {
-            updateReset { it.copy(error = strings.authExtra.passwordTooShort) }
-            return
-        }
-        updateReset { it.copy(isLoading = true, error = null) }
-        viewModelScope.launch {
-            authRepository.resetPasswordWithCode(reset.email, reset.code, reset.newPassword)
-                .onSuccess {
-                    _state.update { it.copy(passwordReset = null, email = reset.email, password = "") }
-                    viewModelScope.launch { restoreCredentials.registerForCurrentSession() }
-                    effectsChannel.send(AuthEffect.Success)
-                }
-                .onFailure { e ->
-                    Napier.w(tag = "AuthViewModel", throwable = e) { "resetPasswordWithCode failed" }
-                    updateReset { it.copy(isLoading = false, error = strings.authExtra.resetCodeInvalid) }
                 }
         }
     }

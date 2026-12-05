@@ -23,15 +23,12 @@ interface AuthRepository {
     suspend fun signIn(email: String, password: String): Result<Unit>
 
     /**
-     * "Forgot password" step 1: emails a one-time recovery code (the Supabase "Reset Password"
-     * template must include `{{ .Token }}`). Code-based rather than link-based so it works the same on
-     * every platform, Desktop included (no deep link there). Succeeds for unknown emails too
-     * (anti-enumeration).
+     * "Forgot password": emails a recovery link that opens `reset-password.html` on GitHub Pages,
+     * where the new password is set. A web page rather than a code or deep link, because without custom
+     * SMTP Supabase won't let the email be edited (no `{{ .Token }}`) and the link must work from any
+     * device, Desktop included. Succeeds for unknown emails too (anti-enumeration).
      */
-    suspend fun sendPasswordResetCode(email: String): Result<Unit>
-
-    /** "Forgot password" step 2: verifies [code], which signs the user in, then sets [newPassword]. */
-    suspend fun resetPasswordWithCode(email: String, code: String, newPassword: String): Result<Unit>
+    suspend fun sendPasswordResetLink(email: String): Result<Unit>
 
     suspend fun signOut()
 

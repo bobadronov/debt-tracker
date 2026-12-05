@@ -35,12 +35,10 @@ data class AuthState(
     val isBusy: Boolean get() = isLoading || socialLoading != null
 }
 
-/** Two-step, code-based password reset: send a code to [email], then enter it with a new password. */
+/** "Forgot password?": emails [email] a link to the reset web page; [linkSent] switches to the confirmation. */
 data class PasswordResetState(
     val email: String = "",
-    val code: String = "",
-    val newPassword: String = "",
-    val codeSent: Boolean = false,
+    val linkSent: Boolean = false,
     val isLoading: Boolean = false,
     val error: String? = null,
 )
@@ -71,10 +69,7 @@ sealed interface AuthIntent {
     data object OpenPasswordReset : AuthIntent
     data object DismissPasswordReset : AuthIntent
     data class ResetEmailChanged(val value: String) : AuthIntent
-    data class ResetCodeChanged(val value: String) : AuthIntent
-    data class ResetNewPasswordChanged(val value: String) : AuthIntent
-    data object SendResetCode : AuthIntent
-    data object ConfirmPasswordReset : AuthIntent
+    data object SendResetLink : AuthIntent
 }
 
 sealed interface AuthEffect {

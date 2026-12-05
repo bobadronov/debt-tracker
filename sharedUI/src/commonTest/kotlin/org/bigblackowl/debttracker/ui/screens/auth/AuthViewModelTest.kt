@@ -25,7 +25,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Social sign-in gating/outcome reduction and the code-based password reset. The KMPAuth flows
+ * Social sign-in gating/outcome reduction and the link-based password reset. The KMPAuth flows
  * themselves are composables owned by the Screen — here they're simulated by
  * [AuthIntent.SocialSignInFinished]. `locale = "en"` keeps `resolveStrings` off Compose's Locale.
  */
@@ -51,14 +51,12 @@ class AuthViewModelTest {
         override val displayName = MutableStateFlow<String?>(null)
         override val phone = MutableStateFlow<String?>(null)
         override val avatarUrl = MutableStateFlow<String?>(null)
-        var resetCodesSent = 0
+        val resetLinksSentTo = mutableListOf<String>()
         var resetResult: Result<Unit> = Result.success(Unit)
-        var lastReset: Triple<String, String, String>? = null
         override suspend fun signUp(email: String, password: String) = Result.success(Unit)
         override suspend fun signIn(email: String, password: String) = Result.success(Unit)
-        override suspend fun sendPasswordResetCode(email: String): Result<Unit> { resetCodesSent++; return Result.success(Unit) }
-        override suspend fun resetPasswordWithCode(email: String, code: String, newPassword: String): Result<Unit> {
-            lastReset = Triple(email, code, newPassword)
+        override suspend fun sendPasswordResetLink(email: String): Result<Unit> {
+            resetLinksSentTo += email
             return resetResult
         }
         override suspend fun signOut() {}
@@ -151,49 +149,44 @@ class AuthViewModelTest {
         val vm = viewModel()
         vm.onIntent(AuthIntent.OpenPasswordReset)
         vm.onIntent(AuthIntent.ResetEmailChanged("not-an-email"))
-        vm.onIntent(AuthIntent.SendResetCode)
+        vm.onIntent(AuthIntent.SendResetLink)
         testScheduler.advanceUntilIdle()
 
-        assertEquals(0, repo.resetCodesSent)
+        assertTrue(repo.resetLinksSentTo.isEmpty())
         assertNotNull(vm.state.value.passwordReset?.error)
     }
 
     @Test
-    fun `password reset sends a code, then verifies it with the new password`() = runTest(dispatcher) {
+    fun `password reset sends a link to the trimmed email and shows the confirmation`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.onIntent(AuthIntent.EmailChanged(" user@example.com "))
         vm.onIntent(AuthIntent.OpenPasswordReset)
         assertEquals("user@example.com", vm.state.value.passwordReset?.email) // prefilled from the form
 
-        vm.onIntent(AuthIntent.SendResetCode)
+        vm.onIntent(AuthIntent.SendResetLink)
         testScheduler.advanceUntilIdle()
-        assertEquals(1, repo.resetCodesSent)
-        assertTrue(vm.state.value.passwordReset!!.codeSent)
 
-        vm.onIntent(AuthIntent.ResetCodeChanged("12 34-56"))
-        vm.onIntent(AuthIntent.ResetNewPasswordChanged("new-strong-password"))
-        vm.onIntent(AuthIntent.ConfirmPasswordReset)
-        assertEquals(AuthEffect.Success, vm.effects.first())
+        assertEquals(listOf("user@example.com"), repo.resetLinksSentTo)
+        val reset = assertNotNull(vm.state.value.passwordReset)
+        assertTrue(reset.linkSent)
+        assertEquals(false, reset.isLoading)
 
-        assertEquals(Triple("user@example.com", "123456", "new-strong-password"), repo.lastReset)
+        vm.onIntent(AuthIntent.DismissPasswordReset)
         assertNull(vm.state.value.passwordReset)
     }
 
     @Test
-    fun `a wrong reset code keeps the dialog open with an error`() = runTest(dispatcher) {
-        repo.resetResult = Result.failure(IllegalStateException("otp_expired"))
+    fun `a failed reset request keeps the form open with an error`() = runTest(dispatcher) {
+        repo.resetResult = Result.failure(IllegalStateException("over_email_send_rate_limit"))
         val vm = viewModel()
         vm.onIntent(AuthIntent.EmailChanged("user@example.com"))
         vm.onIntent(AuthIntent.OpenPasswordReset)
-        vm.onIntent(AuthIntent.SendResetCode)
-        testScheduler.advanceUntilIdle()
-        vm.onIntent(AuthIntent.ResetCodeChanged("000000"))
-        vm.onIntent(AuthIntent.ResetNewPasswordChanged("new-strong-password"))
-        vm.onIntent(AuthIntent.ConfirmPasswordReset)
+        vm.onIntent(AuthIntent.SendResetLink)
         testScheduler.advanceUntilIdle()
 
         val reset = assertNotNull(vm.state.value.passwordReset)
         assertNotNull(reset.error)
+        assertEquals(false, reset.linkSent)
         assertEquals(false, reset.isLoading)
     }
 }

@@ -418,17 +418,14 @@ data class AuthExtraStrings(
     val passwordTooShort: String,
     /** "Continue with GitHub" button (behind `BuildConfig.GITHUB_SIGN_IN_ENABLED`). */
     val continueWithGithub: String,
-    /** "Forgot password?" link under the password field (sign-in mode) and its two-step dialog. */
+    /** "Forgot password?" link under the password field (sign-in mode) and its dialog, which emails a reset link. */
     val forgotPassword: String,
     val resetTitle: String,
     val resetBody: String,
-    val resetSendCode: String,
-    val resetCodeSent: (email: String) -> String,
-    val resetCode: String,
-    val newPassword: String,
-    val resetSave: String,
+    val resetSendLink: String,
+    val resetLinkSent: (email: String) -> String,
+    val resetDone: String,
     val resetInvalidEmail: String,
-    val resetCodeInvalid: String,
 )
 
 /**

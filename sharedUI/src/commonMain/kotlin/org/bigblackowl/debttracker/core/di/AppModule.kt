@@ -107,7 +107,7 @@ val appModule = module {
             install(HttpTimeout) { requestTimeoutMillis = 15_000; connectTimeoutMillis = 10_000 }
         }
     }
-    single<AuthRepository> { SupabaseAuthRepository(get(), get()) }
+    single<AuthRepository> { SupabaseAuthRepository(get(), get(), get()) }
     single<ErrorReportRepository> { SupabaseErrorReportRepository(get(), get()) }
     single<ExchangeRatesRepository> { HttpExchangeRatesRepository(get(), get()) }
     single<RestoreCredentialGateway> { RestoreCredentialCoordinator(get(), get(), get()) }
