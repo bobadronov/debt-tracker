@@ -279,8 +279,7 @@ buildConfig {
     // core/auth/SocialSignIn.kt). The flows compile regardless; each also needs its provider enabled
     // in the Supabase dashboard (Auth → Providers) and the redirect URLs allow-listed.
     buildConfigField("GOOGLE_SIGN_IN_ENABLED", true)
-    // Off until the GitHub provider is enabled in Supabase (Auth → Providers → GitHub).
-    buildConfigField("GITHUB_SIGN_IN_ENABLED", false)
+    buildConfigField("GITHUB_SIGN_IN_ENABLED", true)
 }
 
 room {
