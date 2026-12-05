@@ -1,8 +1,7 @@
 [versions]
 
-agp = "9.3.1" # https://developer.android.com/build/releases/gradle-plugin
+agp = "9.5.3" # https://developer.android.com/build/releases/gradle-plugin
 androidx-activityCompose = "1.13.0" # https://developer.android.com/jetpack/androidx/releases/activity
-androidx-biometric = "1.1.0" # https://developer.android.com/jetpack/androidx/releases/biometric
 androidx-credentials = "1.6.0" # https://developer.android.com/jetpack/androidx/releases/credentials — Restore Credentials API
 androidx-core-splashscreen = "1.2.0" # https://developer.android.com/jetpack/androidx/releases/core-splashscreen
 androidx-fragment = "1.9.1" # https://developer.android.com/jetpack/androidx/releases/fragment
@@ -12,21 +11,22 @@ appframe = "0.3.0" # https://github.com/youndie/appframe
 bignum = "0.4.0" # https://github.com/ionspin/kotlin-multiplatform-bignum
 buildConfig = "6.1.2" # https://github.com/gmazzo/gradle-buildconfig-plugin
 coil = "3.6.3" # https://github.com/coil-kt/coil
-compose-multiplatform = "1.12.2" # https://github.com/JetBrains/compose-multiplatform
+compose-multiplatform = "1.13.0" # https://github.com/JetBrains/compose-multiplatform
 composeNativeTray = "2.1.7" # https://github.com/NucleusFramework/ComposeNativeTray — HDPI-correct desktop tray with icon menus
 connectivity = "2.5.4" # https://github.com/jordond/connectivity — network monitoring (device APIs on Android/iOS, HTTP polling on Desktop)
 filekit = "0.17.1" # https://github.com/vinceglb/FileKit
-googleid = "1.2.1" # https://developers.google.com/android/reference/com/google/android/libraries/identity/googleid/package-summary — Google ID token for Credential Manager
+kmpauth = "3.0.6" # https://github.com/mirzemehdi/KMPAuth — Google (native Credential Manager on Android) + GitHub OAuth over the Supabase backend
+koncierge = "0.2.0" # https://github.com/Scogun/koncierge — app-lock PIN keypad + biometrics (Android/Desktop only; iOS keeps its own)
 javaKeyring = "1.0.4" # https://github.com/javakeyring/java-keyring — Desktop OS credential store (Credential Manager/Keychain/Secret Service) for the Supabase session-encryption key
 kcsv = "2.2.0" # https://github.com/codinux-gmbh/kCSV — CSV export (спек §6, п.8), all KMP targets incl. iOS
 koin = "4.2.2" # https://github.com/InsertKoinIO/koin
-kotlin = "2.4.21" # https://github.com/JetBrains/kotlin
+kotlin = "2.5.0" # https://github.com/JetBrains/kotlin
 kotlinx-coroutines = "1.11.0" # https://github.com/Kotlin/kotlinx.coroutines
 kotlinx-datetime = "0.8.0" # https://github.com/Kotlin/kotlinx-datetime
 kotlinx-serialization = "1.13.0" # https://github.com/Kotlin/kotlinx.serialization
 ksp = "2.3.11" # https://github.com/google/ksp
 ktor = "3.6.2" # https://github.com/ktorio/ktor
-material3 = "1.12.0-alpha03" # https://github.com/JetBrains/compose-multiplatform (material3)
+material3 = "1.13.0" # https://github.com/JetBrains/compose-multiplatform (material3)
 materialIconsExtended = "1.7.3" # https://github.com/JetBrains/compose-multiplatform (material-icons-extended)
 multiplatformSettings = "1.3.0" # https://github.com/russhwolf/multiplatform-settings
 napier = "2.7.1" # https://github.com/AAkira/Napier
@@ -37,7 +37,7 @@ qrKit = "3.1.3" # https://github.com/Chaintech-Network/QRKitComposeMultiplatform
 zxing = "3.5.4" # https://github.com/zxing/zxing — local-file QR decode on Desktop/Android (no camera scanning there / as a gallery-pick fallback)
 room = "2.8.5" # https://developer.android.com/jetpack/androidx/releases/room
 sqlite = "2.7.1" # https://developer.android.com/jetpack/androidx/releases/sqlite
-sqlcipherAndroid = "4.20.0" # https://github.com/sqlcipher/sqlcipher-android — SPIKE for Room DB encryption (B3), Android only
+sqlcipherAndroid = "4.21.0" # https://github.com/sqlcipher/sqlcipher-android — SPIKE for Room DB encryption (B3), Android only
 supabase = "3.9.0" # https://github.com/supabase-community/supabase-kt
 
 [libraries]
@@ -91,13 +91,13 @@ room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipherAndroid" }
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
-androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "androidx-biometric" }
 #noinspection LoginCredentials
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }
 #noinspection LoginCredentials
 androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "androidx-credentials" }
-#noinspection LoginCredentials
-google-identity-googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
+kmpauth-supabase = { module = "io.github.mirzemehdi:kmpauth-supabase", version.ref = "kmpauth" }
+kmpauth-google = { module = "io.github.mirzemehdi:kmpauth-google", version.ref = "kmpauth" }
+koncierge-auth-compose = { module = "com.ucasoft.koncierge:auth-compose", version.ref = "koncierge" }
 java-keyring = { module = "com.github.javakeyring:java-keyring", version.ref = "javaKeyring" }
 androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "androidx-fragment" }
 supabase-bom = { module = "io.github.jan-tennert.supabase:bom", version.ref = "supabase" }

@@ -1,6 +1,5 @@
 package org.bigblackowl.debttracker.core.i18n
 
-import androidx.compose.ui.text.intl.Locale
 
 /**
  * Label + subtitle for the Settings → About → "Send feedback" row.
@@ -26,7 +25,7 @@ private val feedbackStringsByLanguage = mapOf(
     "cs" to FeedbackStrings("Odeslat zpětnou vazbu", "Návrhy a hlášení chyb"),
 )
 
-fun resolveFeedbackStrings(localeSetting: String): FeedbackStrings =
+fun resolveFeedbackStrings(localeSetting: String, systemLanguage: String): FeedbackStrings =
     feedbackStringsByLanguage[localeSetting]
-        ?: feedbackStringsByLanguage[Locale.current.language]
+        ?: feedbackStringsByLanguage[systemLanguage]
         ?: feedbackStringsByLanguage.getValue("uk")

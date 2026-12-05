@@ -4,8 +4,9 @@ import com.russhwolf.settings.Settings
 import dev.jordond.connectivity.Connectivity
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.SettingsSessionManager
-import org.bigblackowl.debttracker.core.auth.AndroidGoogleSignInLauncher
-import org.bigblackowl.debttracker.core.auth.GoogleSignInLauncher
+import com.ucasoft.koncierge.Koncierge
+import org.bigblackowl.debttracker.core.security.AppLockPinStore
+import org.bigblackowl.debttracker.core.security.KonciergeAppLockPinStore
 import org.bigblackowl.debttracker.core.notifications.AndroidLocalNotifier
 import org.bigblackowl.debttracker.core.notifications.AndroidReminderScheduler
 import org.bigblackowl.debttracker.core.notifications.LocalNotifier
@@ -41,7 +42,8 @@ actual fun platformDataModule(): Module = module {
     single<LocalNotifier> { AndroidLocalNotifier(androidContext()) }
     single<ReminderScheduler> { AndroidReminderScheduler(androidContext()) }
     single<RestoreCredentialClient> { AndroidRestoreCredentialClient(androidContext()) }
-    single<GoogleSignInLauncher> { AndroidGoogleSignInLauncher(get()) }
+    // Koncierge-backed PIN store; its Koncierge instance is only used for PIN storage here (no prompt), so the app context is enough.
+    single<AppLockPinStore> { KonciergeAppLockPinStore(get(), Koncierge(androidContext())) }
     // Keystore-encrypted Supabase session (JWT + refresh token) — see EncryptingSettings.
     single<SessionManager> { SettingsSessionManager(settings = EncryptingSettings(Settings(), AndroidKeystoreStringCipher)) }
 }

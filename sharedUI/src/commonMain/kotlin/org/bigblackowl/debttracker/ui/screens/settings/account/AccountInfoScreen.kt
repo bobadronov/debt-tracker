@@ -30,7 +30,7 @@ import org.bigblackowl.debttracker.ui.components.settings.SettingsSection
 import org.koin.compose.koinInject
 
 /**
- * Read-only account detail screen reached by tapping the account card in [SettingsScreen] —
+ * Read-only account detail screen reached by tapping the account card in [org.bigblackowl.debttracker.ui.screens.settings.SettingsScreen] —
  * shows avatar/name/email/phone plus the "Active devices" entry point (moved here from the
  * top-level Settings list). Actual field editing happens on [EditAccountScreen], reached from
  * here via the Edit button.

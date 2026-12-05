@@ -5,8 +5,8 @@ import com.russhwolf.settings.KeychainSettings
 import dev.jordond.connectivity.Connectivity
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.SettingsSessionManager
-import org.bigblackowl.debttracker.core.auth.GoogleSignInLauncher
-import org.bigblackowl.debttracker.core.auth.IosGoogleSignInLauncher
+import org.bigblackowl.debttracker.core.security.AppLockPinStore
+import org.bigblackowl.debttracker.core.security.SettingsAppLockPinStore
 import org.bigblackowl.debttracker.core.notifications.IosLocalNotifier
 import org.bigblackowl.debttracker.core.notifications.IosReminderScheduler
 import org.bigblackowl.debttracker.core.notifications.LocalNotifier
@@ -40,7 +40,7 @@ actual fun platformDataModule(): Module = module {
     single<LocalNotifier> { IosLocalNotifier() }
     single<ReminderScheduler> { IosReminderScheduler() }
     single<RestoreCredentialClient> { UnsupportedRestoreCredentialClient }
-    single<GoogleSignInLauncher> { IosGoogleSignInLauncher(get()) }
+    single<AppLockPinStore> { SettingsAppLockPinStore(get()) } // Koncierge has no iOS target
     // Keychain-backed Supabase session (JWT + refresh token) — Keychain items are already
     // OS-encrypted (tied to the device passcode/Secure Enclave), no extra cipher layer needed.
     single<SessionManager> { SettingsSessionManager(settings = KeychainSettings("org.bigblackowl.debttracker.session")) }

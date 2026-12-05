@@ -387,7 +387,8 @@ class FakeAuthRepository : AuthRepository {
 
     override suspend fun signUp(email: String, password: String): Result<Unit> = Result.success(Unit)
     override suspend fun signIn(email: String, password: String): Result<Unit> = Result.success(Unit)
-    override suspend fun signInWithGoogleIdToken(idToken: String, rawNonce: String?): Result<Unit> = Result.success(Unit)
+    override suspend fun sendPasswordResetCode(email: String): Result<Unit> = Result.success(Unit)
+    override suspend fun resetPasswordWithCode(email: String, code: String, newPassword: String): Result<Unit> = Result.success(Unit)
     override suspend fun signOut() = Unit
     override suspend fun updateAvatar(bytes: ByteArray, fileExtension: String): Result<String> = Result.success("")
     override suspend fun updateProfile(displayName: String, phone: String?): Result<Unit> = Result.success(Unit)
@@ -487,7 +488,7 @@ class FakeExchangeRatesRepository : org.bigblackowl.debttracker.domain.repositor
                 "PLN" to (10.35 to 10.72),
                 "CHF" to (46.20 to 46.80),
                 "CZK" to (1.78 to 1.82),
-            ).mapNotNull { (code, sides) ->
+            ).mapNotNull { [code, sides] ->
                 if (code == source.baseCode) null
                 else org.bigblackowl.debttracker.domain.model.ExchangeRate(
                     org.bigblackowl.debttracker.domain.model.FiatCurrencies.of(code), sides.first, sides.second,

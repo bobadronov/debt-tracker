@@ -23,12 +23,15 @@ interface AuthRepository {
     suspend fun signIn(email: String, password: String): Result<Unit>
 
     /**
-     * Exchanges a Google ID token (from Android's Credential Manager) for a Supabase session.
-     * [rawNonce] is the un-hashed nonce whose SHA-256 was passed to Google; Supabase re-hashes and
-     * compares it. The OAuth ("Continue with Google") flow on Desktop/Web/iOS goes through
-     * [org.bigblackowl.debttracker.core.auth.GoogleSignInLauncher] instead and never calls this.
+     * "Forgot password" step 1: emails a one-time recovery code (the Supabase "Reset Password"
+     * template must include `{{ .Token }}`). Code-based rather than link-based so it works the same on
+     * every platform, Desktop included (no deep link there). Succeeds for unknown emails too
+     * (anti-enumeration).
      */
-    suspend fun signInWithGoogleIdToken(idToken: String, rawNonce: String?): Result<Unit>
+    suspend fun sendPasswordResetCode(email: String): Result<Unit>
+
+    /** "Forgot password" step 2: verifies [code], which signs the user in, then sets [newPassword]. */
+    suspend fun resetPasswordWithCode(email: String, code: String, newPassword: String): Result<Unit>
 
     suspend fun signOut()
 

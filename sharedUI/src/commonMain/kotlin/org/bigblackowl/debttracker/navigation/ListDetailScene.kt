@@ -86,7 +86,7 @@ private class ListDetailSceneStrategy<T : Any>(private val twoPane: Boolean) : S
 
     override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T>? {
         if (!twoPane) return null
-        val (listIdx, detailIdx) = listDetailIndices(entries.map { it.metadata }) ?: return null
+        val [listIdx, detailIdx] = listDetailIndices(entries.map { it.metadata }) ?: return null
         return ListDetailScene(
             key = entries[listIdx].contentKey,
             previousEntries = entries.dropLast(1),

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import org.bigblackowl.debttracker.core.i18n.translate.CsStrings
 import org.bigblackowl.debttracker.core.i18n.translate.DeStrings
 import org.bigblackowl.debttracker.core.i18n.translate.EnStrings
@@ -34,16 +34,17 @@ val LocalStrings = staticCompositionLocalOf { UkStrings }
 
 /**
  * Resolves [AppSettings.locale][org.bigblackowl.debttracker.core.settings.AppSettings.locale]
- * ("system" or any key in [supportedLanguages]) to a concrete [Strings] instance. "system" reads the platform's
- * current locale via [Locale.current] — no dependency on Compose Multiplatform resource
- * environments, which have no public API for overriding the locale independent of the OS.
+ * ("system" or any key in [supportedLanguages]) to a concrete [Strings] instance. "system" falls
+ * back to [systemLanguage] — the OS language read now by default (for ViewModels and workers);
+ * composables pass `LocalLocale.current.language` so they follow a system language change.
  */
-fun resolveStrings(localeSetting: String): Strings =
-    supportedLanguages[localeSetting] ?: supportedLanguages[Locale.current.language] ?: UkStrings
+fun resolveStrings(localeSetting: String, systemLanguage: String = systemLanguageCode()): Strings =
+    supportedLanguages[localeSetting] ?: supportedLanguages[systemLanguage] ?: UkStrings
 
 /** Provides [LocalStrings] for the whole app, re-resolved whenever [localeSetting] changes. */
 @Composable
 fun ProvideAppStrings(localeSetting: String, content: @Composable () -> Unit) {
-    val strings = remember(localeSetting) { resolveStrings(localeSetting) }
+    val systemLanguage = LocalLocale.current.language
+    val strings = remember(localeSetting, systemLanguage) { resolveStrings(localeSetting, systemLanguage) }
     CompositionLocalProvider(LocalStrings provides strings, content = content)
 }

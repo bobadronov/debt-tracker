@@ -333,13 +333,13 @@ Tvá data zůstávají v zařízení, dokud si nevytvoříš účet pro synchron
 
 ## 2. Graphic assets
 
-| Asset | Spec | Status |
-|---|---|---|
-| App icon | 512×512 PNG, 32-bit with alpha, <1 MB | Ready — [`webApp/src/commonMain/resources/android-chrome-512x512.png`](webApp/src/commonMain/resources/android-chrome-512x512.png) |
-| Feature graphic | 1024×500 PNG/JPG (no alpha) | **Needed** — not in the repo |
-| Phone screenshots | 2–8 images, PNG/JPEG, 16:9 or 9:16, side 320–3840 px | **Needed** — 2 min. |
-| 7" tablet screenshots | up to 8 images, same format, side 320–3840 px | Optional |
-| 10" tablet screenshots | up to 8 images, same format, side 1080–7680 px | Optional |
+| Asset                  | Spec                                                 | Status                                                                                                                             |
+|------------------------|------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| App icon               | 512×512 PNG, 32-bit with alpha, <1 MB                | Ready — [`webApp/src/commonMain/resources/android-chrome-512x512.png`](webApp/src/commonMain/resources/android-chrome-512x512.png) |
+| Feature graphic        | 1024×500 PNG/JPG (no alpha)                          | **Needed** — not in the repo                                                                                                       |
+| Phone screenshots      | 2–8 images, PNG/JPEG, 16:9 or 9:16, side 320–3840 px | **Needed** — 2 min.                                                                                                                |
+| 7" tablet screenshots  | up to 8 images, same format, side 320–3840 px        | Optional                                                                                                                           |
+| 10" tablet screenshots | up to 8 images, same format, side 1080–7680 px       | Optional                                                                                                                           |
 
 Only the app icon is present. The feature graphic and screenshots need to be
 produced — this machine has no Android SDK/emulator to capture real screens

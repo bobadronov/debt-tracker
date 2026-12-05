@@ -17,7 +17,6 @@ import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -61,7 +60,8 @@ import org.bigblackowl.debttracker.ui.components.form.CurrencyDropdownField
 import org.bigblackowl.debttracker.ui.components.form.DueReminderField
 import org.bigblackowl.debttracker.ui.components.form.PasteableOutlinedTextField
 import org.bigblackowl.debttracker.ui.components.form.PaymentMethodChipRow
-import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneVisualTransformation
+import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneInputTransformation
+import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneOutputTransformation
 import org.bigblackowl.debttracker.ui.components.form.rememberClipboardText
 
 /**
@@ -69,7 +69,6 @@ import org.bigblackowl.debttracker.ui.components.form.rememberClipboardText
  * the screen passes its own state values and intent-dispatching callbacks, and (optionally) a
  * [direction] toggle that decides whether Save creates a debtor or a creditor.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEditContactForm(
     title: String,
@@ -211,7 +210,8 @@ fun AddEditContactForm(
                     isPasteRelevant = ::isPhonePasteRelevant,
                     modifier = Modifier.semantics { contentType = ContentType.PhoneNumber }.testTag("addEditContact_phoneField"),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    visualTransformation = remember { UkrainianPhoneVisualTransformation() },
+                    inputTransformation = UkrainianPhoneInputTransformation,
+                    outputTransformation = UkrainianPhoneOutputTransformation,
                 )
                 PasteableOutlinedTextField(
                     value = email,

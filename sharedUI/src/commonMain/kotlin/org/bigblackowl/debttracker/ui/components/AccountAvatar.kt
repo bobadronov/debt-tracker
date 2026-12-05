@@ -29,7 +29,7 @@ import org.bigblackowl.debttracker.ui.components.button.FilledIconButton
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
- * Round account photo (placeholder initials via [Icons.Default.Person] while there's no photo yet) with an edit button.
+ * Round account photo (placeholder initials via [androidx.compose.material.icons.filled.Person] while there's no photo yet) with an edit button.
  * [localImageBytes] renders a not-yet-uploaded picked image (sign-up, before an account/user id exists);
  * otherwise falls back to the already-uploaded [avatarUrl].
  */
@@ -67,7 +67,7 @@ fun AccountAvatar(
                 }
                 else -> {
                     Icon(
-                        Icons.Default.Person,
+                        imageVector = Icons.Default.Person,
                         contentDescription = null,
                         modifier = Modifier.size(Dimens.IconSize.lg),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,

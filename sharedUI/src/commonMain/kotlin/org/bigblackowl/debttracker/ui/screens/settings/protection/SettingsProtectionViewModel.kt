@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.bigblackowl.debttracker.core.i18n.resolveStrings
+import org.bigblackowl.debttracker.core.security.AppLockPinStore
 import org.bigblackowl.debttracker.core.security.BiometricResult
 import org.bigblackowl.debttracker.core.settings.AppSettings
 
@@ -18,6 +19,7 @@ import org.bigblackowl.debttracker.core.settings.AppSettings
  */
 class SettingsProtectionViewModel(
     private val appSettings: AppSettings,
+    private val pinStore: AppLockPinStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsProtectionState())
@@ -35,9 +37,9 @@ class SettingsProtectionViewModel(
                 appSettings.protectionEnabled = intent.enabled
             }
 
-            is SettingsProtectionIntent.SetupPinAndEnableProtection -> {
+            is SettingsProtectionIntent.SetupPinAndEnableProtection -> viewModelScope.launch {
                 _state.update { it.copy(protectionConfirmError = null) }
-                appSettings.setPinCode(intent.pin)
+                pinStore.store(intent.pin)
                 appSettings.protectionEnabled = true
             }
 

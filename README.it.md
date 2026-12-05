@@ -107,14 +107,14 @@ flowchart LR
 
 ## 📥 Scaricala
 
-| Dove | Link |
-|---|---|
-| 🌐 **Web** — niente da installare (account gratuito) | <b><a href="https://bobadronov.github.io/debt-tracker/" target="_blank" rel="noopener noreferrer">bobadronov.github.io/debt-tracker</a></b> |
-| 🤖 **Android** | <a href="https://play.google.com/store/apps/details?id=org.bigblackowl.debttracker.androidApp" target="_blank" rel="noopener noreferrer">Google Play</a> |
-| 🖥️ **Windows** (MSI) | <a href="https://github.com/bobadronov/debt-tracker/releases/latest" target="_blank" rel="noopener noreferrer">Ultima versione</a> |
-| 🐧 **Linux** (DEB) | <a href="https://github.com/bobadronov/debt-tracker/releases/latest" target="_blank" rel="noopener noreferrer">Ultima versione</a> |
-| 🍎 **macOS** (DMG, Intel + Apple Silicon) | <a href="https://github.com/bobadronov/debt-tracker/releases/latest" target="_blank" rel="noopener noreferrer">Ultima versione</a> |
-| 🍏 **iOS** | Compila dai sorgenti |
+| Dove                                                 | Link                                                                                                                                                     |
+|------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 🌐 **Web** — niente da installare (account gratuito) | <b><a href="https://bobadronov.github.io/debt-tracker/" target="_blank" rel="noopener noreferrer">bobadronov.github.io/debt-tracker</a></b>              |
+| 🤖 **Android**                                       | <a href="https://play.google.com/store/apps/details?id=org.bigblackowl.debttracker.androidApp" target="_blank" rel="noopener noreferrer">Google Play</a> |
+| 🖥️ **Windows** (MSI)                                 | <a href="https://github.com/bobadronov/debt-tracker/releases/latest" target="_blank" rel="noopener noreferrer">Ultima versione</a>                       |
+| 🐧 **Linux** (DEB)                                   | <a href="https://github.com/bobadronov/debt-tracker/releases/latest" target="_blank" rel="noopener noreferrer">Ultima versione</a>                       |
+| 🍎 **macOS** (DMG, Intel + Apple Silicon)            | <a href="https://github.com/bobadronov/debt-tracker/releases/latest" target="_blank" rel="noopener noreferrer">Ultima versione</a>                       |
+| 🍏 **iOS**                                           | Compila dai sorgenti                                                                                                                                     |
 
 ---
 

@@ -1,18 +1,16 @@
 package org.bigblackowl.debttracker.preview
 
 import kotlinx.coroutines.CoroutineScope
-import org.bigblackowl.debttracker.core.auth.GoogleSignInLauncher
-import org.bigblackowl.debttracker.core.auth.UnsupportedGoogleSignInLauncher
 import org.bigblackowl.debttracker.core.di.ApplicationScope
 import org.bigblackowl.debttracker.core.notifications.DueReminderCoordinator
 import org.bigblackowl.debttracker.core.notifications.InProcessReminderScheduler
 import org.bigblackowl.debttracker.core.notifications.LocalNotifier
 import org.bigblackowl.debttracker.core.notifications.NotificationsPoller
 import org.bigblackowl.debttracker.core.notifications.ReminderScheduler
+import org.bigblackowl.debttracker.core.security.AppLockPinStore
+import org.bigblackowl.debttracker.core.security.SettingsAppLockPinStore
 import org.bigblackowl.debttracker.core.settings.AppSettings
 import org.bigblackowl.debttracker.core.settings.AppSettingsHiddenContacts
-import org.bigblackowl.debttracker.domain.repository.HiddenContactsRepository
-import org.bigblackowl.debttracker.domain.usecase.HideContactSuggestionUseCase
 import org.bigblackowl.debttracker.core.shortcuts.SearchFocusRequests
 import org.bigblackowl.debttracker.domain.model.ContactPrefill
 import org.bigblackowl.debttracker.domain.model.DebtDirection
@@ -20,6 +18,7 @@ import org.bigblackowl.debttracker.domain.repository.AuthRepository
 import org.bigblackowl.debttracker.domain.repository.CreditorRepository
 import org.bigblackowl.debttracker.domain.repository.DebtorRepository
 import org.bigblackowl.debttracker.domain.repository.ExchangeRatesRepository
+import org.bigblackowl.debttracker.domain.repository.HiddenContactsRepository
 import org.bigblackowl.debttracker.domain.repository.NotificationRepository
 import org.bigblackowl.debttracker.domain.repository.ProfileLookupRepository
 import org.bigblackowl.debttracker.domain.repository.RestoreCredentialGateway
@@ -29,9 +28,10 @@ import org.bigblackowl.debttracker.domain.usecase.ClearAppCacheUseCase
 import org.bigblackowl.debttracker.domain.usecase.ClearLocalCacheUseCase
 import org.bigblackowl.debttracker.domain.usecase.DeleteAllDataUseCase
 import org.bigblackowl.debttracker.domain.usecase.FindProfileByEmailUseCase
-import org.bigblackowl.debttracker.domain.usecase.SearchProfilesUseCase
 import org.bigblackowl.debttracker.domain.usecase.ForceSignOutUseCase
+import org.bigblackowl.debttracker.domain.usecase.HideContactSuggestionUseCase
 import org.bigblackowl.debttracker.domain.usecase.ObserveContactSuggestionsUseCase
+import org.bigblackowl.debttracker.domain.usecase.SearchProfilesUseCase
 import org.bigblackowl.debttracker.domain.usecase.creditor.AddCreditorTransactionUseCase
 import org.bigblackowl.debttracker.domain.usecase.creditor.AddOrUpdateCreditorUseCase
 import org.bigblackowl.debttracker.domain.usecase.creditor.DeleteCreditorTransactionUseCase
@@ -105,7 +105,7 @@ fun previewModule(darkTheme: Boolean? = null): Module = module {
     single<NotificationRepository> { FakeNotificationRepository() }
     single<ExchangeRatesRepository> { FakeExchangeRatesRepository() }
     single<RestoreCredentialGateway> { NoOpRestoreCredentialGateway() }
-    single<GoogleSignInLauncher> { UnsupportedGoogleSignInLauncher }
+    single<AppLockPinStore> { SettingsAppLockPinStore(get()) }
     single<LocalNotifier> { NoOpLocalNotifier() }
     single<CoroutineScope> { ApplicationScope() }
     single { NotificationsPoller(get(), get(), get(), get(), get()) }
@@ -147,14 +147,14 @@ fun previewModule(darkTheme: Boolean? = null): Module = module {
     viewModelOf(::DebtorListViewModel)
     viewModelOf(::CreditorListViewModel)
     viewModelOf(::ContactPickerViewModel)
-    viewModel { (direction: DebtDirection, prefill: ContactPrefill?, editId: String?) ->
+    viewModel { [direction: DebtDirection, prefill: ContactPrefill?, editId: String?] ->
         AddEditContactViewModel(
             direction, prefill, editId,
             get(), get(), get(), get(), get(), get(), get(), get(),
         )
     }
-    viewModel { (debtorId: String) -> DebtorDetailViewModel(debtorId, get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { (creditorId: String) -> CreditorDetailViewModel(creditorId, get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { [debtorId: String] -> DebtorDetailViewModel(debtorId, get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { [creditorId: String] -> CreditorDetailViewModel(creditorId, get(), get(), get(), get(), get(), get(), get()) }
     viewModelOf(::AuthViewModel)
     viewModelOf(::EditAccountViewModel)
     viewModelOf(::ActiveSessionsViewModel)
@@ -163,7 +163,7 @@ fun previewModule(darkTheme: Boolean? = null): Module = module {
     viewModelOf(::SplashViewModel)
     viewModelOf(::AccountOnboardingViewModel)
     viewModelOf(::ProtectionOnboardingViewModel)
-    viewModelOf(::AuthGateViewModel)
+    viewModel { AuthGateViewModel(get(), get()) } // not viewModelOf: its Clock parameter has a default
     viewModelOf(::HomeViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::SettingsProtectionViewModel)
@@ -173,7 +173,7 @@ fun previewModule(darkTheme: Boolean? = null): Module = module {
     viewModelOf(::QrHubViewModel)
     viewModelOf(::EditContactCardViewModel)
     viewModelOf(::NotificationsViewModel)
-    viewModel { (debtorId: String?, creditorId: String?) ->
+    viewModel { [debtorId: String?, creditorId: String?] ->
         ExportViewModel(debtorId, creditorId, get(), get(), get(), get(), get(), get(), get(), get())
     }
 }

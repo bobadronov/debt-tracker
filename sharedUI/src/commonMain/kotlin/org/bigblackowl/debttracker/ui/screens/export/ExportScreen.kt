@@ -126,7 +126,7 @@ private fun ExportContent(
                             ExportFormat.PDF to strings.export.formatPdf,
                         )
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            formatOptions.forEachIndexed { index, (value, label) ->
+                            formatOptions.forEachIndexed { index, [value, label] ->
                                 SegmentedButton(
                                     selected = state.format == value,
                                     onClick = { onSetFormat(value) },
@@ -151,7 +151,7 @@ private fun ExportContent(
                                 ExportDirection.BOTH to strings.export.directionBoth,
                             )
                             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                directionOptions.forEachIndexed { index, (value, label) ->
+                                directionOptions.forEachIndexed { index, [value, label] ->
                                     SegmentedButton(
                                         selected = state.direction == value,
                                         onClick = { onSetDirection(value) },

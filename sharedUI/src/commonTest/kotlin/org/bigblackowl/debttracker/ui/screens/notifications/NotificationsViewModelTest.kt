@@ -45,7 +45,8 @@ class NotificationsViewModelTest {
         override val avatarUrl = MutableStateFlow<String?>(null)
         override suspend fun signUp(email: String, password: String) = Result.success(Unit)
         override suspend fun signIn(email: String, password: String) = Result.success(Unit)
-        override suspend fun signInWithGoogleIdToken(idToken: String, rawNonce: String?) = Result.success(Unit)
+        override suspend fun sendPasswordResetCode(email: String) = Result.success(Unit)
+        override suspend fun resetPasswordWithCode(email: String, code: String, newPassword: String) = Result.success(Unit)
         override suspend fun signOut() {}
         override suspend fun updateAvatar(bytes: ByteArray, fileExtension: String) = Result.success("")
         override suspend fun updateProfile(displayName: String, phone: String?) = Result.success(Unit)

@@ -1,8 +1,10 @@
 package org.bigblackowl.debttracker.ui.screens.auth
 
+import org.bigblackowl.debttracker.core.auth.SocialProvider
+import org.bigblackowl.debttracker.core.auth.SocialSignInOutcome
 import org.bigblackowl.debttracker.core.media.PickedImage
 
-/** MVI contract for [AuthScreen] — email/password sign in, or sign up (+ name/phone/avatar) against Supabase Auth. */
+/** MVI contract for [AuthScreen] — email/password sign in, or sign up (+ name/phone/avatar) against Supabase Auth, plus Google/GitHub via KMPAuth. */
 data class AuthState(
     val email: String = "",
     val password: String = "",
@@ -12,11 +14,11 @@ data class AuthState(
     val avatarPicked: PickedImage? = null,
     val isSignUpMode: Boolean = false,
     val isLoading: Boolean = false,
-    /** The "Continue with Google" flow is running — keeps its own spinner + disables the form. */
-    val isGoogleLoading: Boolean = false,
+    /** A Google/GitHub flow is running — its button shows a spinner and the form is disabled. */
+    val socialLoading: SocialProvider? = null,
     val error: String? = null,
-    /** "Continue with Google" failure — shown under the Google button, never on the password field. */
-    val googleError: String? = null,
+    /** Google/GitHub failure — shown under the provider buttons, never on the password field. */
+    val socialError: String? = null,
     val fullNameError: String? = null,
     val passwordError: String? = null,
     val confirmPasswordError: String? = null,
@@ -27,6 +29,20 @@ data class AuthState(
      * is worded to cover both.
      */
     val offerRegistration: Boolean = false,
+    /** "Forgot password?" dialog; null — closed. */
+    val passwordReset: PasswordResetState? = null,
+) {
+    val isBusy: Boolean get() = isLoading || socialLoading != null
+}
+
+/** Two-step, code-based password reset: send a code to [email], then enter it with a new password. */
+data class PasswordResetState(
+    val email: String = "",
+    val code: String = "",
+    val newPassword: String = "",
+    val codeSent: Boolean = false,
+    val isLoading: Boolean = false,
+    val error: String? = null,
 )
 
 sealed interface AuthIntent {
@@ -41,10 +57,28 @@ sealed interface AuthIntent {
     data object SwitchToSignUp : AuthIntent
     data object Submit : AuthIntent
 
-    /** "Continue with Google" tapped. */
-    data object GoogleSignIn : AuthIntent
+    /** "Continue with Google/GitHub" tapped. */
+    data class SocialSignIn(val provider: SocialProvider) : AuthIntent
+    /** The KMPAuth flow launched by [AuthEffect.LaunchSocialSignIn] finished. */
+    data class SocialSignInFinished(val provider: SocialProvider, val outcome: SocialSignInOutcome) : AuthIntent
+    /**
+     * The app came back to the foreground. A browser OAuth flow (GitHub, Google off-Android) that
+     * the user abandoned or that failed server-side never calls back — without this the spinner
+     * would hang and lock the whole form.
+     */
+    data object AppResumed : AuthIntent
+
+    data object OpenPasswordReset : AuthIntent
+    data object DismissPasswordReset : AuthIntent
+    data class ResetEmailChanged(val value: String) : AuthIntent
+    data class ResetCodeChanged(val value: String) : AuthIntent
+    data class ResetNewPasswordChanged(val value: String) : AuthIntent
+    data object SendResetCode : AuthIntent
+    data object ConfirmPasswordReset : AuthIntent
 }
 
 sealed interface AuthEffect {
     data object Success : AuthEffect
+    /** Start the KMPAuth sign-in state for [provider] — those are composables, so the Screen owns them. */
+    data class LaunchSocialSignIn(val provider: SocialProvider) : AuthEffect
 }

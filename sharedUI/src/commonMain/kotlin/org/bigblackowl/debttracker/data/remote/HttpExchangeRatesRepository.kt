@@ -137,7 +137,7 @@ class HttpExchangeRatesRepository(
     private suspend fun fetchEcb(baseCode: String): ExchangeRatesSnapshot {
         val response: FrankfurterResponse =
             http.get("https://api.frankfurter.dev/v1/latest") { parameter("base", baseCode) }.body()
-        val rates = response.rates.mapNotNull { (code, perBase) ->
+        val rates = response.rates.mapNotNull { [code, perBase] ->
             val inverted = perBase.takeIf { it > 0.0 }?.let { 1.0 / it } ?: return@mapNotNull null
             ExchangeRate(FiatCurrencies.of(code), inverted, inverted)
         }
@@ -163,7 +163,7 @@ class HttpExchangeRatesRepository(
     private suspend fun fetchExchangerateApi(baseCode: String): ExchangeRatesSnapshot {
         val response: ErApiResponse = http.get("https://open.er-api.com/v6/latest/$baseCode").body()
         if (response.result != null && response.result != "success") error("ExchangeRate-API: ${response.result}")
-        val rates = response.rates.mapNotNull { (code, perBase) ->
+        val rates = response.rates.mapNotNull { [code, perBase] ->
             val inverted = perBase.takeIf { it > 0.0 }?.let { 1.0 / it } ?: return@mapNotNull null
             ExchangeRate(FiatCurrencies.of(code), inverted, inverted)
         }
@@ -327,7 +327,7 @@ class HttpExchangeRatesRepository(
         }
 
         fun String.parseDdMmYyyy(): LocalDate? = runCatching {
-            val (d, m, y) = split(".")
+            val [d, m, y] = split(".")
             LocalDate(y.toInt(), m.toInt(), d.toInt())
         }.getOrNull()
 

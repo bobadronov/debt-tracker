@@ -36,7 +36,11 @@ import org.bigblackowl.debttracker.theme.debtAccentColors
 import org.bigblackowl.debttracker.ui.components.AccountAvatar
 import org.bigblackowl.debttracker.ui.components.UnsavedChangesGuard
 import org.bigblackowl.debttracker.ui.components.button.LoadingButton
-import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneVisualTransformation
+import org.bigblackowl.debttracker.ui.components.form.PasteableOutlinedTextField
+import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneInputTransformation
+import org.bigblackowl.debttracker.ui.components.form.rememberClipboardText
+import org.bigblackowl.debttracker.domain.validation.isPhonePasteRelevant
+import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneOutputTransformation
 import org.bigblackowl.debttracker.ui.components.settings.SettingsDetailScaffold
 import org.bigblackowl.debttracker.ui.components.text.CaptionText
 import org.koin.compose.viewmodel.koinViewModel
@@ -148,15 +152,18 @@ private fun EditAccountContent(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        OutlinedTextField(
+        val clipboardText by rememberClipboardText()
+        PasteableOutlinedTextField(
             value = state.phone,
             onValueChange = onPhoneChange,
-            label = { Text(strings.phone) },
+            label = strings.phone,
+            clipboardText = clipboardText,
+            isPasteRelevant = ::isPhonePasteRelevant,
             leadingIcon = { Icon(Icons.Filled.Phone, contentDescription = null) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            visualTransformation = remember { UkrainianPhoneVisualTransformation() },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().focusNavigation().testTag("editAccount_phoneField"),
+            inputTransformation = UkrainianPhoneInputTransformation,
+            outputTransformation = UkrainianPhoneOutputTransformation,
+            modifier = Modifier.fillMaxWidth().testTag("editAccount_phoneField"),
         )
         Spacer(Modifier.height(Dimens.Spacing.md))
         LoadingButton(

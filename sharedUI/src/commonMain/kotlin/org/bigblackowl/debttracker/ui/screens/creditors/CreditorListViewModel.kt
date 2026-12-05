@@ -40,7 +40,7 @@ class CreditorListViewModel(
 
     val state: StateFlow<CreditorListState> = combine(
         observeCreditors(), query, sortState, statusFilter, isRefreshing,
-    ) { creditors, currentQuery, (currentSort, ascending), currentFilter, refreshing ->
+    ) { creditors, currentQuery, [currentSort, ascending], currentFilter, refreshing ->
         val byStatus = when (currentFilter) {
             CreditorStatusFilter.ALL -> creditors
             CreditorStatusFilter.ACTIVE -> creditors.filter { it.creditor.status == DebtStatus.ACTIVE }

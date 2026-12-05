@@ -11,7 +11,7 @@ const val UA_PHONE_NATIONAL_LEN = 9
  *
  * The trunk `0` and the `380` country code are display concerns, not storage — a Ukrainian
  * national number is 9 digits and never starts with `0`, so any leading zero is the trunk prefix
- * and is dropped. [org.bigblackowl.debttracker.ui.components.UkrainianPhoneVisualTransformation]
+ * and is dropped. [org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneOutputTransformation]
  * and [formatUkrainianPhone] add the `+380` back for display.
  *
  * Legacy rows stored in the old 10-digit `"0XX…"` form pass through here (on edit-load and on

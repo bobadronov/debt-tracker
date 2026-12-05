@@ -26,7 +26,7 @@ class AppSettings(private val settings: Settings) {
     var hapticEnabled: Boolean by SettingsBooleanState(settings, KEY_HAPTIC_ENABLED, true)
     /** User's own on/off switch for system notifications from [org.bigblackowl.debttracker.core.notifications.NotificationsPoller] (Settings → Preferences) — independent of, and gated behind, the OS-level permission. On by default. */
     var notificationsEnabled: Boolean by SettingsBooleanState(settings, KEY_NOTIFICATIONS_ENABLED, true)
-    /** Redacts amounts/names in the OS notification body ([org.bigblackowl.debttracker.core.notifications.NotificationText.formatBody]) — the in-app notification history always shows full detail regardless. Off by default. */
+    /** Redacts amounts/names in the OS notification body ([org.bigblackowl.debttracker.core.notifications.formatBody]) — the in-app notification history always shows full detail regardless. Off by default. */
     var hideAmountsInNotifications: Boolean by SettingsBooleanState(settings, KEY_HIDE_AMOUNTS_IN_NOTIFICATIONS, false)
     var theme: String by SettingsStringState(settings, KEY_THEME, "system")
     /** "system" | "uk" | "en" — resolved to a [org.bigblackowl.debttracker.core.i18n.Strings] set via [org.bigblackowl.debttracker.core.i18n.resolveStrings]. */
@@ -133,6 +133,7 @@ class AppSettings(private val settings: Settings) {
         val salt = PinHasher.newSalt()
         settings.putString(KEY_PIN_SALT, salt.toHex())
         settings.putString(KEY_PIN_HASH, PinHasher.hash(pin, salt).toHex())
+        resetPinFailures()
     }
 
     fun verifyPinCode(pin: String): Boolean {
@@ -152,6 +153,46 @@ class AppSettings(private val settings: Settings) {
     fun clearPinCode() {
         settings.remove(KEY_PIN_SALT)
         settings.remove(KEY_PIN_HASH)
+        resetPinFailures()
+    }
+
+    /**
+     * Raw stored PIN hash (hex) — read/written by Koncierge's `PinCodeStoreProvider` on Android/Desktop
+     * (see `KonciergeAppLockPinStore`), so the hash format stays the one [setPinCode]/[verifyPinCode]
+     * use and PINs set before the Koncierge migration keep working.
+     */
+    internal var pinHashHex: String?
+        get() = settings.getStringOrNull(KEY_PIN_HASH)
+        set(value) {
+            if (value == null) settings.remove(KEY_PIN_HASH) else settings.putString(KEY_PIN_HASH, value)
+        }
+
+    /** The current PIN salt, created on first use. */
+    internal fun pinSalt(): ByteArray =
+        settings.getStringOrNull(KEY_PIN_SALT)?.hexToByteArray()
+            ?: PinHasher.newSalt().also { settings.putString(KEY_PIN_SALT, it.toHex()) }
+
+    /** Replaces the PIN salt — called right before a new PIN is hashed and stored. */
+    internal fun rotatePinSalt() {
+        settings.putString(KEY_PIN_SALT, PinHasher.newSalt().toHex())
+    }
+
+    /**
+     * Wrong PINs entered in a row on the AuthGate (see [org.bigblackowl.debttracker.domain.security.PinLockoutPolicy]).
+     * Persisted so killing the app doesn't reset the counter. Not UI state.
+     */
+    var pinFailedAttempts: Int
+        get() = settings.getInt(KEY_PIN_FAILED_ATTEMPTS, 0)
+        set(value) = settings.putInt(KEY_PIN_FAILED_ATTEMPTS, value)
+
+    /** Epoch millis until which PIN entry is locked out; 0 — not locked. Not UI state. */
+    var pinLockedUntilEpochMs: Long
+        get() = settings.getLong(KEY_PIN_LOCKED_UNTIL, 0L)
+        set(value) = settings.putLong(KEY_PIN_LOCKED_UNTIL, value)
+
+    fun resetPinFailures() {
+        settings.remove(KEY_PIN_FAILED_ATTEMPTS)
+        settings.remove(KEY_PIN_LOCKED_UNTIL)
     }
 
     init {
@@ -170,6 +211,8 @@ class AppSettings(private val settings: Settings) {
         const val KEY_PIN_CODE_LEGACY = "pin_code"
         const val KEY_PIN_SALT = "pin_salt"
         const val KEY_PIN_HASH = "pin_hash"
+        const val KEY_PIN_FAILED_ATTEMPTS = "pin_failed_attempts"
+        const val KEY_PIN_LOCKED_UNTIL = "pin_locked_until"
         const val KEY_HAPTIC_ENABLED = "haptic_enabled"
         const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"
         const val KEY_HIDE_AMOUNTS_IN_NOTIFICATIONS = "hide_amounts_in_notifications"

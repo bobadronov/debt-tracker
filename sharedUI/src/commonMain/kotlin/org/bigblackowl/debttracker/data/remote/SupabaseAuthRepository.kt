@@ -2,10 +2,9 @@ package org.bigblackowl.debttracker.data.remote
 
 import io.github.aakira.napier.Napier
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
-import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.storage.storage
@@ -107,12 +106,13 @@ class SupabaseAuthRepository(
         }
     }
 
-    override suspend fun signInWithGoogleIdToken(idToken: String, rawNonce: String?): Result<Unit> = runCatching {
-        client.auth.signInWith(IDToken) {
-            provider = Google
-            this.idToken = idToken
-            nonce = rawNonce
-        }
+    override suspend fun sendPasswordResetCode(email: String): Result<Unit> = runCatching {
+        client.auth.resetPasswordForEmail(email)
+    }
+
+    override suspend fun resetPasswordWithCode(email: String, code: String, newPassword: String): Result<Unit> = runCatching {
+        client.auth.verifyEmailOtp(type = OtpType.Email.RECOVERY, email = email, token = code)
+        client.auth.updateUser { password = newPassword }
     }
 
     override suspend fun signOut() {

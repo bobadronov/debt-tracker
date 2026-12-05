@@ -19,7 +19,8 @@ plugins {
 kotlin {
     android {
         namespace = "org.bigblackowl.debttracker"
-        compileSdk = 37
+        // 37.1: Compose Multiplatform 1.13 (ui-test-android) requires compiling against API 37.1+.
+        compileSdk { version = release(37) { minorApiLevel = 1 } }
         minSdk = 26 // Biometric API stability (spec §2)
         androidResources.enable = true
         compilerOptions { jvmTarget = JvmTarget.JVM_21 }
@@ -55,13 +56,19 @@ kotlin {
         // so the PDF-building DSL code lives here once instead of copy-pasted per platform.
         val pdfMain = create("pdfMain") { dependsOn(commonMain) }
 
+        // Koncierge (app-lock PIN keypad + biometrics) publishes only android/jvm artifacts — iOS keeps
+        // its own PinCodeField + LocalAuthentication unlock; Web has no app lock at all.
+        val konciergeMain = create("konciergeMain") { dependsOn(commonMain) }
+
         val androidMain = getByName("androidMain") {
             dependsOn(roomMain)
             dependsOn(pdfMain)
+            dependsOn(konciergeMain)
         }
         val jvmMain = getByName("jvmMain") {
             dependsOn(roomMain)
             dependsOn(pdfMain)
+            dependsOn(konciergeMain)
         }
 
         val iosMain = create("iosMain") {
@@ -74,6 +81,10 @@ kotlin {
 
         val webMain = create("webMain") { dependsOn(commonMain) }
         getByName("wasmJsMain") { dependsOn(webMain) }
+
+        konciergeMain.dependencies {
+            implementation(libs.koncierge.auth.compose)
+        }
 
         pdfMain.dependencies {
             implementation(libs.pdfkmp) // PDF export (spec §6, item 8) — vector DSL
@@ -131,6 +142,8 @@ kotlin {
             implementation(libs.supabase.postgrest)
             implementation(libs.supabase.realtime)
             implementation(libs.supabase.storage)
+            // Google/GitHub sign-in over the app's own SupabaseClient (see core/auth/SocialSignIn.kt).
+            implementation(libs.kmpauth.supabase)
         }
 
         commonTest.dependencies {
@@ -148,21 +161,20 @@ kotlin {
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.koin.android)
-            implementation(libs.androidx.biometric)
-            implementation(libs.androidx.fragment)
+            implementation(libs.androidx.fragment) // Koncierge's BiometricPrompt needs a FragmentActivity host
             implementation(libs.play.app.update.ktx)
             // Restore Credentials API (zero-tap sign-in on a new device) — see AndroidRestoreCredentialClient.
             implementation(libs.androidx.credentials)
             implementation(libs.androidx.credentials.play.services.auth)
-            // Native "Sign in with Google" — GetGoogleIdOption for Credential Manager (see GoogleSignInLauncher.android.kt).
-            implementation(libs.google.identity.googleid)
+            // Native "Sign in with Google" (Credential Manager) — Android only. Desktop/Web/iOS use
+            // KMPAuth's Supabase OAuth browser flow, which needs no Google SDK (see rememberGoogleSignInState).
+            implementation(libs.kmpauth.google)
             implementation(libs.connectivity.device) // native ConnectivityManager-based monitoring
             implementation(libs.sqlcipher.android) // SPIKE — Room DB encryption (B3), Android only
             implementation(libs.zxing.core) // decodes a QR code from a locally-picked image file (see ContactQrFileDecoder.android.kt)
         }
 
         jvmMain.dependencies {
-            implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.zxing.core) // decodes a QR code from a locally-picked image file (Desktop has no camera scanner)
@@ -247,7 +259,7 @@ buildConfig {
     buildConfigField("SUPABASE_URL", secret("SUPABASE_URL"))
     buildConfigField("SUPABASE_ANON_KEY", secret("SUPABASE_ANON_KEY"))
     // Web OAuth client ID from Google Cloud Console — used as `serverClientId` for the Android
-    // native Credential Manager flow (see GoogleSignInLauncher.android.kt). Public value, same
+    // native Credential Manager flow (KMPAuth, see SocialSignIn.android.kt). Public value, same
     // rationale as the anon key: it identifies the app, it doesn't authorize anything on its own.
     buildConfigField("GOOGLE_SERVER_CLIENT_ID", optionalSecret("GOOGLE_SERVER_CLIENT_ID"))
     buildConfigField("APP_VERSION", appVersionName)
@@ -263,9 +275,12 @@ buildConfig {
     // Client scaffolding (RestoreCredentialCoordinator + AndroidRestoreCredentialClient) is wired
     // and compiled regardless — flip this to true once 1–2 are done.
     buildConfigField("RESTORE_CREDENTIALS_ENABLED", false)
-    // "Continue with Google" on the auth screen. The whole flow (GoogleSignInLauncher + its
-    // actuals, the button, the OAuth deep-link handling) compiles and links regardless of this.
+    // "Continue with Google" / "Continue with GitHub" on the auth screen (KMPAuth, see
+    // core/auth/SocialSignIn.kt). The flows compile regardless; each also needs its provider enabled
+    // in the Supabase dashboard (Auth → Providers) and the redirect URLs allow-listed.
     buildConfigField("GOOGLE_SIGN_IN_ENABLED", true)
+    // Off until the GitHub provider is enabled in Supabase (Auth → Providers → GitHub).
+    buildConfigField("GITHUB_SIGN_IN_ENABLED", false)
 }
 
 room {

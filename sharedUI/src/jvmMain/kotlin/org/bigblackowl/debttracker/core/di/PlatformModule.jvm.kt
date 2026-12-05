@@ -4,8 +4,9 @@ import com.russhwolf.settings.Settings
 import dev.jordond.connectivity.Connectivity
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.SettingsSessionManager
-import org.bigblackowl.debttracker.core.auth.DesktopGoogleSignInLauncher
-import org.bigblackowl.debttracker.core.auth.GoogleSignInLauncher
+import com.ucasoft.koncierge.Koncierge
+import org.bigblackowl.debttracker.core.security.AppLockPinStore
+import org.bigblackowl.debttracker.core.security.KonciergeAppLockPinStore
 import org.bigblackowl.debttracker.core.notifications.DesktopLocalNotifier
 import org.bigblackowl.debttracker.core.notifications.InProcessReminderScheduler
 import org.bigblackowl.debttracker.core.notifications.LocalNotifier
@@ -49,7 +50,7 @@ actual fun platformDataModule(): Module = module {
     single<LocalNotifier> { DesktopLocalNotifier() }
     single<ReminderScheduler> { InProcessReminderScheduler(get(), get()) }
     single<RestoreCredentialClient> { UnsupportedRestoreCredentialClient }
-    single<GoogleSignInLauncher> { DesktopGoogleSignInLauncher(get()) }
+    single<AppLockPinStore> { KonciergeAppLockPinStore(get(), Koncierge()) }
     // OS-credential-store-encrypted Supabase session (JWT + refresh token) — see EncryptingSettings.
     single<SessionManager> { SettingsSessionManager(settings = EncryptingSettings(Settings(), DesktopSessionKeyCipher)) }
 }

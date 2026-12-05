@@ -71,13 +71,11 @@ compose.desktop {
             packageName = "Debt Tracker"
             packageVersion = appVersionName
 
-            // jdeps' auto-detected jlink module list misses this one: DesktopGoogleSignInLauncher
-            // (jvmMain, shared by every desktop OS) uses `com.sun.net.httpserver.HttpServer` for its
-            // OAuth loopback callback listener. Without it the packaged/jlink'd runtime throws
-            // NoClassDefFoundError: com/sun/net/httpserver/HttpServer at signIn() time — "Continue
-            // with Google" hangs forever (isGoogleLoading never resets) with no browser ever opening.
-            // `:desktopApp:run` never hits this: it runs on the full daemon JDK, not the trimmed image.
-            modules("jdk.httpserver")
+            // No `jdk.httpserver` any more: the OAuth loopback callback (Google/GitHub via KMPAuth) is
+            // supabase-kt's own ktor-server-cio listener, which only needs java.base. Koncierge's
+            // Windows Hello / Touch ID bridge loads its native library through JNA (no jlink module).
+            // Smoke-test sign-in and biometrics on a *packaged* build: `:desktopApp:run` uses the full
+            // JDK and never shows a module missing from the trimmed image.
 
             linux {
                 iconFile.set(project.file("src/main/resources/appIcons/LinuxIcon.png"))

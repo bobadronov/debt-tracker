@@ -17,6 +17,7 @@ import org.bigblackowl.debttracker.domain.model.DebtStatus
 import org.bigblackowl.debttracker.domain.sync.SyncStatusProvider
 import org.bigblackowl.debttracker.domain.usecase.debtor.DeleteDebtorUseCase
 import org.bigblackowl.debttracker.domain.usecase.debtor.ObserveDebtorsUseCase
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Combines the live debtor list with search/sort/filter state into [DebtorListState]. */
 class DebtorListViewModel(
@@ -40,7 +41,7 @@ class DebtorListViewModel(
 
     val state: StateFlow<DebtorListState> = combine(
         observeDebtors(), query, sortState, statusFilter, isRefreshing,
-    ) { debtors, currentQuery, (currentSort, ascending), currentFilter, refreshing ->
+    ) { debtors, currentQuery, [currentSort, ascending], currentFilter, refreshing ->
         val byStatus = when (currentFilter) {
             DebtorStatusFilter.ALL -> debtors
             DebtorStatusFilter.ACTIVE -> debtors.filter { it.debtor.status == DebtStatus.ACTIVE }
@@ -83,7 +84,7 @@ class DebtorListViewModel(
                 // The list is already Flow-driven and live — this just flushes pending writes to
                 // the server sooner and gives the pull gesture a visible, deliberate result.
                 runCatching { syncStatusProvider.refreshNow() }
-                delay(300)
+                delay(300.milliseconds)
                 isRefreshing.value = false
             }
         }

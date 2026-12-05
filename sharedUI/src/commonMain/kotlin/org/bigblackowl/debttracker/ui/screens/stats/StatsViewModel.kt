@@ -34,7 +34,7 @@ class StatsViewModel(
     init {
         viewModelScope.launch {
             combine(observeDebtors(), observeCreditors()) { debtors, creditors -> debtors to creditors }
-                .collect { (debtors, creditors) ->
+                .collect { [debtors, creditors] ->
                     _state.value = _state.value.copy(isLoading = false, debtors = debtors, creditors = creditors)
                     loadMonthlyTrend(debtors.map { it.debtor.id }, creditors.map { it.creditor.id })
                 }

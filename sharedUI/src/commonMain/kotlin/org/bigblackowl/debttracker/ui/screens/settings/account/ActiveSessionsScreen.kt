@@ -40,7 +40,7 @@ import org.bigblackowl.debttracker.ui.components.settings.SettingsRowDivider
 import org.bigblackowl.debttracker.ui.components.settings.SettingsSection
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Settings → Active devices: session management + remote logout, reached from [SettingsScreen]'s account section. */
+/** Settings → Active devices: session management + remote logout, reached from [org.bigblackowl.debttracker.ui.screens.settings.SettingsScreen]'s account section. */
 @Composable
 fun ActiveSessionsScreen(
     onBack: () -> Unit,

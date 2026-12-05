@@ -31,7 +31,8 @@ private val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
 
 android {
     namespace = "org.bigblackowl.debttracker.androidApp"
-    compileSdk = 37
+    // 37.1: Compose Multiplatform 1.13 (ui-test-android) requires compiling against API 37.1+.
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         minSdk = 26 // Biometric API stability (spec §2)

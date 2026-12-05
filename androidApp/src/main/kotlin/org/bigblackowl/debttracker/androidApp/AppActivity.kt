@@ -17,20 +17,18 @@ import org.bigblackowl.debttracker.core.auth.handleAuthDeeplink
 import org.bigblackowl.debttracker.core.auth.isAuthCallbackIntent
 import org.bigblackowl.debttracker.core.notifications.EXTRA_NOTIFICATION_DEEP_LINK
 import org.bigblackowl.debttracker.core.notifications.NotificationDeepLinks
-import org.bigblackowl.debttracker.core.platform.AndroidActivityProvider
 import org.bigblackowl.debttracker.core.qr.ContactDeepLinks
 import org.bigblackowl.debttracker.core.shortcuts.HomeTabRequest
 
 /**
  * Android entry point — `FragmentActivity` rather than `ComponentActivity` because
- * `androidx.biometric.BiometricPrompt` requires a `FragmentActivity` host.
+ * Koncierge's `BiometricPrompt` requires a `FragmentActivity` host.
  */
 class AppActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        AndroidActivityProvider.set(this) // Credential Manager's Google sign-in sheet needs an Activity
         enableEdgeToEdge()
         forwardDeepLink(intent)
         setContent {
@@ -51,11 +49,6 @@ class AppActivity : FragmentActivity() {
         // Leaving the app (usually back to the launcher, where the widget lives) — push the latest
         // balances / theme into it. Cheap: one goAsync DB read, skipped entirely if no widget is placed.
         DebtSummaryWidgetReceiver.refresh(this)
-    }
-
-    override fun onDestroy() {
-        AndroidActivityProvider.clear(this)
-        super.onDestroy()
     }
 
     private fun forwardDeepLink(intent: Intent?) {

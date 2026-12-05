@@ -1,14 +1,11 @@
-@file:Suppress("RedundantNullableReturnType", "unused")
+@file:Suppress("RedundantNullableReturnType", "unused", "RedundantSuppression")
 
 package org.bigblackowl.debttracker.core.notifications
 
 import kotlinx.browser.window
 import kotlinx.coroutines.await
 import org.w3c.dom.events.Event
-import kotlin.js.ExperimentalWasmJsInterop
-import kotlin.js.JsString
 import kotlin.js.Promise
-import kotlin.js.js
 
 /**
  * Web: the browser `Notification` API (Chrome/Edge/Firefox; Safari — limited). Same approach to

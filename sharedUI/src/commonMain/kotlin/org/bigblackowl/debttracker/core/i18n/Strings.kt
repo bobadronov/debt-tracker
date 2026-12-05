@@ -41,17 +41,18 @@ data class AuthGateStrings(
     val biometricPrompt: String,
     val retry: String,
     val enterPin: String,
-    val pinLabel: String,
-    val unlock: String,
     val biometricFailed: String,
     val wrongPin: String,
     val usePinCode: String,
     val useBiometric: String,
-    val backspace: String,
     val biometricUnlockReason: String,
     val biometricEnableReason: String,
     val showPin: String,
     val hidePin: String,
+    /** Appended to [wrongPin] while wrong PINs are still free (see `PinLockoutPolicy`). */
+    val attemptsLeft: (count: Int) -> String,
+    /** PIN entry locked out; [time] is a `m:ss` countdown. */
+    val lockedOut: (time: String) -> String,
 )
 
 /** First-launch-only "enable biometric/PIN protection" prompt. */
@@ -415,6 +416,19 @@ data class AuthExtraStrings(
     val divider: String,
     /** Client-side sign-up nudge only — the actual minimum is enforced server-side by Supabase Auth. */
     val passwordTooShort: String,
+    /** "Continue with GitHub" button (behind `BuildConfig.GITHUB_SIGN_IN_ENABLED`). */
+    val continueWithGithub: String,
+    /** "Forgot password?" link under the password field (sign-in mode) and its two-step dialog. */
+    val forgotPassword: String,
+    val resetTitle: String,
+    val resetBody: String,
+    val resetSendCode: String,
+    val resetCodeSent: (email: String) -> String,
+    val resetCode: String,
+    val newPassword: String,
+    val resetSave: String,
+    val resetInvalidEmail: String,
+    val resetCodeInvalid: String,
 )
 
 /**

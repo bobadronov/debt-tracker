@@ -17,7 +17,7 @@ actual fun rememberAddHomeScreenWidget(): (() -> Unit)? {
         if (!manager.isRequestPinAppWidgetSupported) {
             null
         } else {
-            { manager.requestPinAppWidget(ComponentName(context.packageName, WIDGET_RECEIVER), null, null); Unit }
+            { manager.requestPinAppWidget(ComponentName(context.packageName, WIDGET_RECEIVER), null, null) }
         }
     }
 }

@@ -288,7 +288,7 @@ class AddEditContactViewModel(
             it.copy(
                 fullName = contact.fullName,
                 fullNameError = null,
-                // sanitizePhoneInput: the phone field's UkrainianPhoneVisualTransformation expects
+                // sanitizePhoneInput: the phone field's UkrainianPhoneOutputTransformation expects
                 // a bare national number (no "+380"/spaces) — a scanned contact.phone can be in
                 // whatever format its owner typed into their own "My card" QR.
                 phone = contact.phone?.let(::sanitizePhoneInput) ?: it.phone,

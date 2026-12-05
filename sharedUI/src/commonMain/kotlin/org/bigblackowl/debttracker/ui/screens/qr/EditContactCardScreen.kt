@@ -25,7 +25,8 @@ import org.bigblackowl.debttracker.theme.Dimens
 import org.bigblackowl.debttracker.ui.components.UnsavedChangesGuard
 import org.bigblackowl.debttracker.ui.components.button.Button
 import org.bigblackowl.debttracker.ui.components.form.PasteableOutlinedTextField
-import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneVisualTransformation
+import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneInputTransformation
+import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneOutputTransformation
 import org.bigblackowl.debttracker.ui.components.form.rememberClipboardText
 import org.bigblackowl.debttracker.ui.components.settings.SettingsDetailScaffold
 import org.koin.compose.viewmodel.koinViewModel
@@ -100,7 +101,8 @@ private fun EditContactCardContent(
             clipboardText = clipboardText,
             isPasteRelevant = ::isPhonePasteRelevant,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            visualTransformation = remember { UkrainianPhoneVisualTransformation() },
+            inputTransformation = UkrainianPhoneInputTransformation,
+            outputTransformation = UkrainianPhoneOutputTransformation,
             modifier = Modifier.testTag("editContactCard_phoneField"),
         )
         PasteableOutlinedTextField(

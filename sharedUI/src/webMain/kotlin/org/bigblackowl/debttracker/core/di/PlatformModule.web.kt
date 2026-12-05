@@ -1,8 +1,8 @@
 package org.bigblackowl.debttracker.core.di
 
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.bigblackowl.debttracker.core.auth.GoogleSignInLauncher
-import org.bigblackowl.debttracker.core.auth.WebGoogleSignInLauncher
+import org.bigblackowl.debttracker.core.security.AppLockPinStore
+import org.bigblackowl.debttracker.core.security.SettingsAppLockPinStore
 import org.bigblackowl.debttracker.core.notifications.InProcessReminderScheduler
 import org.bigblackowl.debttracker.core.notifications.LocalNotifier
 import org.bigblackowl.debttracker.core.notifications.ReminderScheduler
@@ -37,7 +37,7 @@ actual fun platformDataModule(): Module = module {
     single<LocalNotifier> { WebLocalNotifier() }
     single<ReminderScheduler> { InProcessReminderScheduler(get(), get()) }
     single<RestoreCredentialClient> { UnsupportedRestoreCredentialClient }
-    single<GoogleSignInLauncher> { WebGoogleSignInLauncher(get()) }
+    single<AppLockPinStore> { SettingsAppLockPinStore(get()) } // unused (no app lock on Web), keeps the DI graph uniform
 }
 
 actual val requiresRemoteAuthGate: Boolean = true

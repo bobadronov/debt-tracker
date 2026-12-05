@@ -10,11 +10,15 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.bigblackowl.debttracker.core.i18n.resolveStrings
+import org.bigblackowl.debttracker.core.security.AppLockPinStore
 import org.bigblackowl.debttracker.core.security.BiometricResult
 import org.bigblackowl.debttracker.core.settings.AppSettings
 
 /** Drives the first-launch app-lock onboarding: checks biometric hardware, then enables PIN or biometric protection. */
-class ProtectionOnboardingViewModel(private val settings: AppSettings) : ViewModel() {
+class ProtectionOnboardingViewModel(
+    private val settings: AppSettings,
+    private val pinStore: AppLockPinStore,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(ProtectionOnboardingState())
     val state: StateFlow<ProtectionOnboardingState> = _state.asStateFlow()
@@ -41,8 +45,8 @@ class ProtectionOnboardingViewModel(private val settings: AppSettings) : ViewMod
                 }
             }
 
-            is ProtectionOnboardingIntent.EnablePin -> {
-                settings.setPinCode(intent.pin)
+            is ProtectionOnboardingIntent.EnablePin -> viewModelScope.launch {
+                pinStore.store(intent.pin)
                 settings.protectionEnabled = true
                 finish()
             }

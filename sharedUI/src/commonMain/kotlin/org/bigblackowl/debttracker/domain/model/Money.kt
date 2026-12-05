@@ -37,5 +37,5 @@ fun <T> List<T>.sumByCurrency(currencyOf: (T) -> Currency, amountOf: (T) -> BigD
 fun Map<Currency, BigDecimal>.formatTotals(): String {
     val nonZero = filterValues { it.compareTo(BigDecimal.ZERO) != 0 }
     return if (nonZero.isEmpty()) BigDecimal.ZERO.formatMoney(Currency.UAH)
-    else nonZero.entries.joinToString("\n") { (currency, amount) -> amount.formatMoney(currency) }
+    else nonZero.entries.joinToString("\n") { [currency, amount] -> amount.formatMoney(currency) }
 }

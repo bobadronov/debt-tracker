@@ -27,6 +27,7 @@ import org.bigblackowl.debttracker.domain.usecase.debtor.ObserveDebtorTransactio
 import org.bigblackowl.debttracker.domain.usecase.debtor.ObserveDebtorUseCase
 import org.bigblackowl.debttracker.domain.usecase.debtor.UpdateDebtTransactionUseCase
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -107,7 +108,7 @@ class DebtorDetailViewModel(
         viewModelScope.launch {
             isRefreshing.value = true
             runCatching { syncStatusProvider.refreshNow() }
-            delay(300)
+            delay(300.milliseconds)
             isRefreshing.value = false
         }
     }

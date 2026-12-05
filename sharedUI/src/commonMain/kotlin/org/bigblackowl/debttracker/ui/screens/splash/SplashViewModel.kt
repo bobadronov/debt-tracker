@@ -29,7 +29,7 @@ class SplashViewModel(
             // one from an OS restore credential before routing. Capped so a slow/offline network
             // can't stall the splash; the local app-lock gate below is unaffected either way.
             if (restoreCredentials.isActive && !authRepository.isAuthenticated.value) {
-                withTimeoutOrNull(RESTORE_TIMEOUT_MS) { restoreCredentials.tryRestoreSession() }
+                withTimeoutOrNull(RESTORE_TIMEOUT_MS.milliseconds) { restoreCredentials.tryRestoreSession() }
             }
             // First-launch onboarding (account → app-lock, in that order) is routed by
             // screenAfterUnlock() in the nav graph, reached via UNLOCKED — so the only thing decided

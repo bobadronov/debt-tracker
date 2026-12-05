@@ -23,15 +23,16 @@ fun createAppSupabaseClient(sessionManager: SessionManager?): SupabaseClient = c
     supabaseKey = BuildConfig.SUPABASE_ANON_KEY,
 ) {
     install(Auth) {
-        // PKCE for the OAuth ("Continue with Google") flow on Desktop/Web/iOS — the desktop
-        // loopback handler and web page-reload both finish it with exchangeCodeForSession /
-        // the platform's automatic URL detection.
+        // PKCE for the KMPAuth OAuth browser flows (Google on Desktop/Web/iOS, GitHub everywhere) —
+        // the desktop loopback server, web page reload and mobile deep link all finish it with
+        // exchangeCodeForSession / the platform's automatic URL detection.
         flowType = FlowType.PKCE
         // Deep-link the OAuth callback lands on for the mobile targets: debttracker://login-callback
         // (registered in AndroidManifest.xml and iOS Info.plist). Ignored on JVM/Web.
         scheme = "debttracker"
         host = "login-callback"
         this.sessionManager = sessionManager
+        configurePlatformAuth()
     }
     install(Postgrest)
     install(Realtime)

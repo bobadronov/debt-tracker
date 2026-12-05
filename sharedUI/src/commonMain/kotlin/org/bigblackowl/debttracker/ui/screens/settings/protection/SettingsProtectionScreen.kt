@@ -23,8 +23,6 @@ import androidx.compose.ui.tooling.preview.Devices.DESKTOP
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.bigblackowl.debttracker.core.i18n.LocalStrings
-import org.bigblackowl.debttracker.core.platform.AppPlatform
-import org.bigblackowl.debttracker.core.platform.currentPlatform
 import org.bigblackowl.debttracker.core.security.rememberBiometricAuthenticator
 import org.bigblackowl.debttracker.core.settings.AppSettings
 import org.bigblackowl.debttracker.preview.DebtTrackerPreview
@@ -76,9 +74,9 @@ private fun SettingsProtectionContent(
     val strings = LocalStrings.current
     var showPinSetupDialog by remember { mutableStateOf(false) }
 
-    // Mobile platforms without biometric hardware (or with no biometrics enrolled — typical
-    // for tablets) fall back to the same PIN mechanism as Desktop instead of hiding the toggle.
-    val usesPinProtection = currentPlatform == AppPlatform.DESKTOP || !state.biometricHardwareAvailable
+    // Devices without biometrics (or none enrolled — typical for tablets, and desktops without
+    // Windows Hello / Touch ID / fprintd) fall back to the PIN instead of hiding the toggle.
+    val usesPinProtection = !state.biometricHardwareAvailable
     val protectionIcon = if (usesPinProtection) Icons.Filled.Password else Icons.Filled.Fingerprint
 
     PlaceholderScreen(title = strings.settings.protection, onBack = onBack) {

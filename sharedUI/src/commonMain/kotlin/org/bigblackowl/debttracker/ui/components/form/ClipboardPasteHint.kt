@@ -22,9 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import org.bigblackowl.debttracker.core.clipboard.readPlainText
 import org.bigblackowl.debttracker.core.i18n.LocalStrings
 import org.bigblackowl.debttracker.preview.DebtTrackerPreview
 import org.bigblackowl.debttracker.theme.Dimens
@@ -38,18 +39,13 @@ import org.bigblackowl.debttracker.ui.components.text.TitleText
  * Reads the system clipboard once per screen visit. Pass the result into every
  * [ClipboardPasteHint] on that screen instead of letting each field read the clipboard
  * itself — repeated reads trigger Android's "pasted from clipboard" system notice per call.
- *
- * Still on the deprecated [LocalClipboardManager]: the replacement [androidx.compose.ui.platform.Clipboard]
- * has no public multiplatform way to read plain text from a `ClipEntry` (only the `internal`
- * `ClipEntry.readText()`), so migrating would need a per-platform expect/actual for no behaviour gain.
  */
-@Suppress("DEPRECATION")
 @Composable
 fun rememberClipboardText(): State<String?> {
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val clipboardText = remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        clipboardText.value = clipboardManager.getText()?.text?.trim()?.takeIf(String::isNotEmpty)
+        clipboardText.value = clipboard.readPlainText()?.trim()?.takeIf(String::isNotEmpty)
     }
     return clipboardText
 }
@@ -57,7 +53,7 @@ fun rememberClipboardText(): State<String?> {
 /**
  * Dismissible chip suggesting to paste [clipboardText] into a currently-blank field, shown
  * only while the field is focused (so it doesn't clutter screens with several empty fields)
- * and only when [isRelevant] accepts the clipboard content. Mirrors [ProfileSuggestionCard]'s
+ * and only when [isRelevant] accepts the clipboard content. Mirrors [org.bigblackowl.debttracker.ui.components.contact.ProfileSuggestionCard]'s
  * use/dismiss interaction for visual consistency.
  */
 @Composable

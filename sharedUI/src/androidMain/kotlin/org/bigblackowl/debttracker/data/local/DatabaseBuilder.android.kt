@@ -3,6 +3,7 @@ package org.bigblackowl.debttracker.data.local
 import android.content.Context
 import android.util.Base64
 import android.util.Log
+import androidx.core.content.edit
 import androidx.room.Room
 import kotlinx.coroutines.Dispatchers
 import net.zetetic.database.sqlcipher.SQLiteDatabase
@@ -23,7 +24,7 @@ private fun dbPassphrase(context: Context): String {
     val prefs = context.getSharedPreferences(DB_KEY_PREFS, Context.MODE_PRIVATE)
     prefs.getString(DB_KEY_PREF_NAME, null)?.let { return AndroidKeystoreStringCipher.decrypt(it) }
     val passphrase = Base64.encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) }, Base64.NO_WRAP)
-    prefs.edit().putString(DB_KEY_PREF_NAME, AndroidKeystoreStringCipher.encrypt(passphrase)).apply()
+    prefs.edit { putString(DB_KEY_PREF_NAME, AndroidKeystoreStringCipher.encrypt(passphrase)) }
     return passphrase
 }
 
@@ -67,7 +68,7 @@ private fun migratePlaintextDbIfNeeded(dbFile: File, passphrase: String) {
     File(dbFile.parentFile, "${tmpFile.name}-shm").delete()
 
     val encryptedDb = SQLiteDatabase.openOrCreateDatabase(tmpFile, passphrase, null, null)
-    try {
+    encryptedDb.use { encryptedDb ->
         val escapedSourcePath = dbFile.absolutePath.replace("'", "''")
         encryptedDb.execSQL("ATTACH DATABASE '$escapedSourcePath' AS plaintext KEY ''")
         val userVersion = encryptedDb.rawQuery("PRAGMA plaintext.user_version", null).use { c ->
@@ -79,8 +80,6 @@ private fun migratePlaintextDbIfNeeded(dbFile: File, passphrase: String) {
         encryptedDb.rawQuery("SELECT sqlcipher_export('main', 'plaintext')", null).use { it.moveToFirst() }
         encryptedDb.execSQL("PRAGMA main.user_version = $userVersion")
         encryptedDb.execSQL("DETACH DATABASE plaintext")
-    } finally {
-        encryptedDb.close()
     }
 
     // Drop the old plaintext main file + its WAL/SHM siblings, then swap the migrated file in.

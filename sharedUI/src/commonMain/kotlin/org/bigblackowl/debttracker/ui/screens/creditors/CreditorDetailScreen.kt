@@ -1,6 +1,5 @@
 package org.bigblackowl.debttracker.ui.screens.creditors
 
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +25,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** Profile + transaction history for one [org.bigblackowl.debttracker.domain.model.Creditor], with "Return"/"Borrow more" actions. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreditorDetailScreen(
     creditorId: String,

@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Devices.DESKTOP
@@ -177,7 +178,8 @@ private fun SettingsAboutContent(
                     // Opens the web feedback form (legal/feedback.html on GitHub Pages) in a browser;
                     // it POSTs to the submit-feedback Edge Function, which emails the maintainer.
                     // Its label lives outside Strings — that constructor is at the JVM 255-param limit.
-                    val feedbackStrings = remember(locale) { resolveFeedbackStrings(locale) }
+                    val systemLanguage = LocalLocale.current.language
+                    val feedbackStrings = remember(locale, systemLanguage) { resolveFeedbackStrings(locale, systemLanguage) }
                     SettingsRow(
                         icon = Icons.Filled.Feedback,
                         title = feedbackStrings.title,

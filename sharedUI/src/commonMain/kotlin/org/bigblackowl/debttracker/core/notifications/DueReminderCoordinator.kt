@@ -42,7 +42,7 @@ class DueReminderCoordinator(
                 debtorRepository.observeDebtors(),
                 creditorRepository.observeCreditors(),
             ) { debtors, creditors -> debtors to creditors }
-                .collectLatest { (debtors, creditors) ->
+                .collectLatest { [debtors, creditors] ->
                     val reminders = if (appSettings.notificationsEnabled) {
                         buildReminders(
                             debtors = debtors.map { it.debtor },

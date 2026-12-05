@@ -55,7 +55,7 @@ private fun ListTotalBarPreview() = DebtTrackerPreview(darkTheme = false) {
 @Preview
 @Composable
 private fun ListTotalBarMultiCurrencyPreview() = DebtTrackerPreview(darkTheme = false) {
-    ListTotalBar(label = "Total", totalText = "4 650 ₴ · 120 \$ · 80 €", onAdd = {})
+    ListTotalBar(label = "Total", totalText = "4 650 ₴ · 120 $ · 80 €", onAdd = {})
 }
 
 @Preview

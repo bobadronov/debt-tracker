@@ -50,9 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +62,7 @@ import coil3.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
+import org.bigblackowl.debttracker.core.clipboard.setPlainText
 import org.bigblackowl.debttracker.core.i18n.LocalStrings
 import org.bigblackowl.debttracker.domain.model.ExchangeRate
 import org.bigblackowl.debttracker.domain.model.FiatCurrencies
@@ -113,8 +113,6 @@ fun ExchangeRatesScreen(
     )
 }
 
-/** Still on deprecated [LocalClipboardManager] for the same reason as [org.bigblackowl.debttracker.ui.components.form.rememberClipboardText]: no public multiplatform way to build a [androidx.compose.ui.platform.ClipEntry] from plain text. */
-@Suppress("DEPRECATION")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExchangeRatesContent(
@@ -132,10 +130,12 @@ private fun ExchangeRatesContent(
     val strings = LocalStrings.current.exchangeRates
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val onCopy: (String) -> Unit = { value ->
-        clipboardManager.setText(AnnotatedString(value))
-        coroutineScope.launch { snackbarHostState.showSnackbar(strings.copied(value)) }
+        coroutineScope.launch {
+            clipboard.setPlainText(value)
+            snackbarHostState.showSnackbar(strings.copied(value))
+        }
     }
 
     Scaffold(

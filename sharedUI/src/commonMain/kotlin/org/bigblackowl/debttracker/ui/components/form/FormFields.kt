@@ -13,7 +13,13 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
@@ -21,6 +27,7 @@ import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Money
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -48,7 +55,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Devices.DESKTOP
 import androidx.compose.ui.tooling.preview.Preview
 import org.bigblackowl.debttracker.core.i18n.LocalStrings
@@ -80,14 +86,18 @@ fun Modifier.focusNavigation(enterMovesNext: Boolean = true): Modifier {
 
 /**
  * The standard single-line text input for the app — use this for every free-text / amount
- * field the user types data into, not a bare [OutlinedTextField]. It is an [OutlinedTextField]
- * + [ClipboardPasteHint] wired together: tracks focus, shows a focused clear button, and lays
- * out a dismissible "paste from clipboard" suggestion directly below the field while it is
- * empty and focused.
+ * field the user types data into, not a bare [OutlinedTextField]. It is a `TextFieldState`-based
+ * [OutlinedTextField] + [ClipboardPasteHint] wired together: tracks focus, shows a focused clear
+ * button, and lays out a dismissible "paste from clipboard" suggestion directly below the field
+ * while it is empty and focused.
+ *
+ * Keeps a String-in/String-out API for the MVI screens: [value] (ViewModel state) is mirrored into
+ * the internal `TextFieldState` whenever it changes, user edits flow back through [onValueChange].
+ * Formatting goes through [inputTransformation] (what gets stored) and [outputTransformation]
+ * (how it's displayed) — e.g. [UkrainianPhoneInputTransformation]/[UkrainianPhoneOutputTransformation].
  *
  * Bare [OutlinedTextField] stays only for inputs this wrapper deliberately doesn't cover:
- * masked secrets (password fields — own visibility toggle, must not hint paste), read-only
- * display rows, and transient search/filter boxes.
+ * read-only display rows and transient search/filter boxes. Passwords use [PasswordField].
  */
 @Composable
 fun PasteableOutlinedTextField(
@@ -107,21 +117,21 @@ fun PasteableOutlinedTextField(
     leadingIcon: (@Composable () -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
     onPaste: (String) -> Unit = onValueChange,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val state = rememberSyncedTextFieldState(value, onValueChange)
 
     Column(modifier = modifier) {
         OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = { label?.let { Text(it) } },
+            state = state,
+            label = label?.let { { Text(it) } },
             placeholder = placeholder?.let { { Text(it, style = MaterialTheme.typography.bodySmall) } },
             isError = isError,
             supportingText = supportingText?.let { { Text(it) } },
-            singleLine = singleLine,
-            maxLines = maxLines,
+            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines),
             readOnly = readOnly,
             enabled = enabled,
             leadingIcon = leadingIcon,
@@ -137,14 +147,15 @@ fun PasteableOutlinedTextField(
                         animationSpec = tween(durationMillis = 300)
                     ) + fadeOut(),
                 ) {
-                    IconButton({ onValueChange("") }) {
+                    IconButton({ state.clearText() }) {
                         Icon(Icons.Default.Clear, null)
                     }
                 }
             },
             keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            visualTransformation = visualTransformation,
+            onKeyboardAction = keyboardActions.toHandler(keyboardOptions.imeAction),
+            inputTransformation = inputTransformation,
+            outputTransformation = outputTransformation,
             modifier = Modifier
                 .fillMaxWidth()
                 .focusNavigation(
@@ -165,6 +176,30 @@ fun PasteableOutlinedTextField(
             onPaste = onPaste,
             modifier = Modifier.padding(top = Dimens.Spacing.xs),
         )
+    }
+}
+
+/**
+ * Bridges the classic per-action [KeyboardActions] to the `TextFieldState` fields' single
+ * [KeyboardActionHandler]: runs the callback for [imeAction], or the default (focus move / close
+ * keyboard) when none is set. `null` when nothing is customized, so the field keeps its defaults.
+ */
+private fun KeyboardActions.toHandler(imeAction: ImeAction): KeyboardActionHandler? {
+    if (this == KeyboardActions.Default) return null
+    val action = when (imeAction) {
+        ImeAction.Done -> onDone
+        ImeAction.Go -> onGo
+        ImeAction.Next -> onNext
+        ImeAction.Previous -> onPrevious
+        ImeAction.Search -> onSearch
+        ImeAction.Send -> onSend
+        else -> null
+    } ?: return null
+    return KeyboardActionHandler { performDefaultAction ->
+        val scope = object : KeyboardActionScope {
+            override fun defaultKeyboardAction(imeAction: ImeAction) = performDefaultAction()
+        }
+        scope.action()
     }
 }
 

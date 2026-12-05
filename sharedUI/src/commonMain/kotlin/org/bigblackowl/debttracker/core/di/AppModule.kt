@@ -13,8 +13,6 @@ import org.bigblackowl.debttracker.core.notifications.NotificationsPoller
 import org.bigblackowl.debttracker.core.remote.createAppSupabaseClient
 import org.bigblackowl.debttracker.core.settings.AppSettings
 import org.bigblackowl.debttracker.core.settings.AppSettingsHiddenContacts
-import org.bigblackowl.debttracker.domain.repository.HiddenContactsRepository
-import org.bigblackowl.debttracker.domain.usecase.HideContactSuggestionUseCase
 import org.bigblackowl.debttracker.core.shortcuts.SearchFocusRequests
 import org.bigblackowl.debttracker.data.remote.HttpExchangeRatesRepository
 import org.bigblackowl.debttracker.data.remote.RestoreCredentialCoordinator
@@ -28,6 +26,7 @@ import org.bigblackowl.debttracker.domain.model.DebtDirection
 import org.bigblackowl.debttracker.domain.repository.AuthRepository
 import org.bigblackowl.debttracker.domain.repository.ErrorReportRepository
 import org.bigblackowl.debttracker.domain.repository.ExchangeRatesRepository
+import org.bigblackowl.debttracker.domain.repository.HiddenContactsRepository
 import org.bigblackowl.debttracker.domain.repository.NotificationRepository
 import org.bigblackowl.debttracker.domain.repository.ProfileLookupRepository
 import org.bigblackowl.debttracker.domain.repository.RestoreCredentialGateway
@@ -36,9 +35,10 @@ import org.bigblackowl.debttracker.domain.usecase.ClearAppCacheUseCase
 import org.bigblackowl.debttracker.domain.usecase.ClearLocalCacheUseCase
 import org.bigblackowl.debttracker.domain.usecase.DeleteAllDataUseCase
 import org.bigblackowl.debttracker.domain.usecase.FindProfileByEmailUseCase
-import org.bigblackowl.debttracker.domain.usecase.SearchProfilesUseCase
 import org.bigblackowl.debttracker.domain.usecase.ForceSignOutUseCase
+import org.bigblackowl.debttracker.domain.usecase.HideContactSuggestionUseCase
 import org.bigblackowl.debttracker.domain.usecase.ObserveContactSuggestionsUseCase
+import org.bigblackowl.debttracker.domain.usecase.SearchProfilesUseCase
 import org.bigblackowl.debttracker.domain.usecase.creditor.AddCreditorTransactionUseCase
 import org.bigblackowl.debttracker.domain.usecase.creditor.AddOrUpdateCreditorUseCase
 import org.bigblackowl.debttracker.domain.usecase.creditor.DeleteCreditorTransactionUseCase
@@ -152,14 +152,14 @@ val appModule = module {
     viewModelOf(::DebtorListViewModel)
     viewModelOf(::CreditorListViewModel)
     viewModelOf(::ContactPickerViewModel)
-    viewModel { (direction: DebtDirection, prefill: ContactPrefill?, editId: String?) ->
+    viewModel { [direction: DebtDirection, prefill: ContactPrefill?, editId: String?] ->
         AddEditContactViewModel(
             direction, prefill, editId,
             get(), get(), get(), get(), get(), get(), get(), get(),
         )
     }
-    viewModel { (debtorId: String) -> DebtorDetailViewModel(debtorId, get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { (creditorId: String) -> CreditorDetailViewModel(creditorId, get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { [debtorId: String] -> DebtorDetailViewModel(debtorId, get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { [creditorId: String] -> CreditorDetailViewModel(creditorId, get(), get(), get(), get(), get(), get(), get()) }
     viewModelOf(::AuthViewModel)
     viewModelOf(::EditAccountViewModel)
     viewModelOf(::ActiveSessionsViewModel)
@@ -168,7 +168,7 @@ val appModule = module {
     viewModelOf(::SplashViewModel)
     viewModelOf(::AccountOnboardingViewModel)
     viewModelOf(::ProtectionOnboardingViewModel)
-    viewModelOf(::AuthGateViewModel)
+    viewModel { AuthGateViewModel(get(), get()) } // not viewModelOf: its Clock parameter has a default
     viewModelOf(::HomeViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::SettingsProtectionViewModel)
@@ -178,7 +178,7 @@ val appModule = module {
     viewModelOf(::QrHubViewModel)
     viewModelOf(::EditContactCardViewModel)
     viewModelOf(::NotificationsViewModel)
-    viewModel { (debtorId: String?, creditorId: String?) ->
+    viewModel { [debtorId: String?, creditorId: String?] ->
         ExportViewModel(debtorId, creditorId, get(), get(), get(), get(), get(), get(), get(), get())
     }
 }

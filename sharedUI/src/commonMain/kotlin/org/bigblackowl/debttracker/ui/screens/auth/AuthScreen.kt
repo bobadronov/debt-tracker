@@ -21,8 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,9 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -48,14 +45,18 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Devices.DESKTOP
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import debt_tracker.sharedui.generated.resources.Res
+import debt_tracker.sharedui.generated.resources.ic_github_logo
 import debt_tracker.sharedui.generated.resources.ic_google_logo
 import org.bigblackowl.debttracker.BuildConfig
+import org.bigblackowl.debttracker.core.auth.SocialProvider
+import org.bigblackowl.debttracker.core.auth.rememberGithubSignInState
+import org.bigblackowl.debttracker.core.auth.rememberGoogleSignInState
+import org.bigblackowl.debttracker.core.auth.toSocialOutcome
 import org.bigblackowl.debttracker.core.i18n.LocalStrings
 import org.bigblackowl.debttracker.core.media.PickedImage
 import org.bigblackowl.debttracker.core.media.rememberImagePicker
@@ -67,19 +68,23 @@ import org.bigblackowl.debttracker.preview.DebtTrackerPreview
 import org.bigblackowl.debttracker.theme.Dimens
 import org.bigblackowl.debttracker.ui.components.AccountAvatar
 import org.bigblackowl.debttracker.ui.components.appbar.BackTopAppBar
-import org.bigblackowl.debttracker.ui.components.button.IconButton
 import org.bigblackowl.debttracker.ui.components.button.LoadingButton
 import org.bigblackowl.debttracker.ui.components.button.OutlinedButton
 import org.bigblackowl.debttracker.ui.components.button.TextButton
+import org.bigblackowl.debttracker.ui.components.form.PasswordField
 import org.bigblackowl.debttracker.ui.components.form.PasteableOutlinedTextField
-import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneVisualTransformation
+import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneInputTransformation
+import org.bigblackowl.debttracker.ui.components.form.UkrainianPhoneOutputTransformation
 import org.bigblackowl.debttracker.ui.components.form.rememberClipboardText
 import org.bigblackowl.debttracker.ui.components.text.BodyText
 import org.bigblackowl.debttracker.ui.components.text.CaptionText
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Account+Sync (spec §1.1) — email/password via supabase-kt Auth; sign up also collects name/optional avatar+phone. */
+/**
+ * Account+Sync (spec §1.1) — email/password via supabase-kt Auth (sign up also collects
+ * name/optional avatar+phone), code-based password reset, and Google/GitHub via KMPAuth.
+ */
 @Composable
 fun AuthScreen(
     onBack: () -> Unit,
@@ -89,10 +94,28 @@ fun AuthScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    // KMPAuth's sign-in states are composables, so they live here; the VM gates them via
+    // AuthEffect.LaunchSocialSignIn and reduces their outcome.
+    val googleSignIn = rememberGoogleSignInState { result ->
+        viewModel.onIntent(AuthIntent.SocialSignInFinished(SocialProvider.GOOGLE, result.toSocialOutcome()))
+    }
+    val githubSignIn = rememberGithubSignInState { result ->
+        viewModel.onIntent(AuthIntent.SocialSignInFinished(SocialProvider.GITHUB, result.toSocialOutcome()))
+    }
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.onIntent(AuthIntent.AppResumed)
+        onPauseOrDispose {}
+    }
+
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 AuthEffect.Success -> onAuthenticated()
+                is AuthEffect.LaunchSocialSignIn -> when (effect.provider) {
+                    SocialProvider.GOOGLE -> googleSignIn.launch()
+                    SocialProvider.GITHUB -> githubSignIn.launch()
+                }
             }
         }
     }
@@ -109,8 +132,17 @@ fun AuthScreen(
         onPhoneChange = { viewModel.onIntent(AuthIntent.PhoneChanged(sanitizePhoneInput(it))) },
         onSwitchToSignUp = { viewModel.onIntent(AuthIntent.SwitchToSignUp) },
         onSubmit = { viewModel.onIntent(AuthIntent.Submit) },
-        onGoogleSignIn = { viewModel.onIntent(AuthIntent.GoogleSignIn) },
+        onSocialSignIn = { viewModel.onIntent(AuthIntent.SocialSignIn(it)) },
+        onForgotPassword = { viewModel.onIntent(AuthIntent.OpenPasswordReset) },
         onToggleMode = { viewModel.onIntent(AuthIntent.ToggleMode) },
+        resetActions = PasswordResetActions(
+            onEmailChange = { viewModel.onIntent(AuthIntent.ResetEmailChanged(it)) },
+            onCodeChange = { viewModel.onIntent(AuthIntent.ResetCodeChanged(it)) },
+            onNewPasswordChange = { viewModel.onIntent(AuthIntent.ResetNewPasswordChanged(it)) },
+            onSendCode = { viewModel.onIntent(AuthIntent.SendResetCode) },
+            onConfirm = { viewModel.onIntent(AuthIntent.ConfirmPasswordReset) },
+            onDismiss = { viewModel.onIntent(AuthIntent.DismissPasswordReset) },
+        ),
     )
 }
 
@@ -127,13 +159,15 @@ private fun AuthContent(
     onPhoneChange: (String) -> Unit,
     onSwitchToSignUp: () -> Unit,
     onSubmit: () -> Unit,
-    onGoogleSignIn: () -> Unit,
+    onSocialSignIn: (SocialProvider) -> Unit,
+    onForgotPassword: () -> Unit,
     onToggleMode: () -> Unit,
+    resetActions: PasswordResetActions,
 ) {
+    state.passwordReset?.let { PasswordResetDialog(state = it, actions = resetActions) }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val strings = LocalStrings.current
-    var passwordVisible by remember { mutableStateOf(false) }
-    var confirmPasswordVisible by remember { mutableStateOf(false) }
     val imagePicker = rememberImagePicker()
 
     val fullNameFocusRequester = remember { FocusRequester() }
@@ -211,61 +245,39 @@ private fun AuthContent(
                     ),
                 )
 
-                OutlinedTextField(
+                PasswordField(
                     value = state.password,
-                    onValueChange = {
-                        onPasswordChange(it)
-                    },
-                    label = { Text(strings.auth.password) },
-                    singleLine = true,
-                    visualTransformation = if (passwordVisible) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = if (state.isSignUpMode) ImeAction.Next else ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onNext = { confirmPasswordFocusRequester.requestFocus() },
-                        onDone = {
-                            if (!state.isLoading) {
-                                onSubmit()
-                            }
-                        },
-                    ),
-                    isError = state.error != null || state.passwordError != null,
-                    supportingText = {
-                        (state.passwordError ?: state.error)?.let { Text(it) }
-                    },
-                    trailingIcon = {
-                        IconButton(
-                            onClick = {
-                                passwordVisible = !passwordVisible
-                            },
-                            modifier = Modifier.testTag("auth_togglePasswordVisibilityButton"),
-                        ) {
-                            Icon(
-                                imageVector = if (passwordVisible) {
-                                    Icons.Default.VisibilityOff
-                                } else {
-                                    Icons.Default.Visibility
-                                },
-                                contentDescription = if (passwordVisible) {
-                                    strings.auth.hidePassword
-                                } else {
-                                    strings.auth.showPassword
-                                },
-                            )
+                    onValueChange = onPasswordChange,
+                    label = strings.auth.password,
+                    imeAction = if (state.isSignUpMode) ImeAction.Next else ImeAction.Done,
+                    onImeAction = {
+                        if (state.isSignUpMode) {
+                            confirmPasswordFocusRequester.requestFocus()
+                        } else if (!state.isLoading) {
+                            onSubmit()
                         }
                     },
+                    isError = state.error != null || state.passwordError != null,
+                    supportingText = state.passwordError ?: state.error,
+                    contentType = if (state.isSignUpMode) ContentType.NewPassword else ContentType.Password,
+                    toggleTestTag = "auth_togglePasswordVisibilityButton",
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(passwordFocusRequester)
-                        .semantics { contentType = if (state.isSignUpMode) ContentType.NewPassword else ContentType.Password }
                         .testTag("auth_passwordField"),
                 )
+
+                AnimatedVisibility(visible = !state.isSignUpMode) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(
+                            onClick = { onForgotPassword() },
+                            enabled = !state.isBusy,
+                            modifier = Modifier.testTag("auth_forgotPasswordButton"),
+                        ) {
+                            Text(strings.authExtra.forgotPassword)
+                        }
+                    }
+                }
 
                 // After a failed sign-in — Supabase Auth can't tell an unknown email from a wrong
                 // password (anti-enumeration), so this covers both by inviting the user to register.
@@ -283,43 +295,18 @@ private fun AuthContent(
                 }
 
                 SignUpOnlyFields(visible = state.isSignUpMode) {
-                    OutlinedTextField(
+                    PasswordField(
                         value = state.confirmPassword,
-                        onValueChange = { onConfirmPasswordChange(it) },
-                        label = { Text(strings.auth.confirmPassword) },
-                        singleLine = true,
-                        visualTransformation = if (confirmPasswordVisible) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Next,
-                        ),
-                        keyboardActions = KeyboardActions(onNext = { phoneFocusRequester.requestFocus() }),
+                        onValueChange = onConfirmPasswordChange,
+                        label = strings.auth.confirmPassword,
+                        imeAction = ImeAction.Next,
+                        onImeAction = { phoneFocusRequester.requestFocus() },
                         isError = state.confirmPasswordError != null,
-                        supportingText = { state.confirmPasswordError?.let { Text(it) } },
-                        trailingIcon = {
-                            IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
-                                Icon(
-                                    imageVector = if (confirmPasswordVisible) {
-                                        Icons.Default.VisibilityOff
-                                    } else {
-                                        Icons.Default.Visibility
-                                    },
-                                    contentDescription = if (confirmPasswordVisible) {
-                                        strings.auth.hidePassword
-                                    } else {
-                                        strings.auth.showPassword
-                                    },
-                                )
-                            }
-                        },
+                        supportingText = state.confirmPasswordError,
+                        contentType = ContentType.NewPassword,
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(confirmPasswordFocusRequester)
-                            .semantics { contentType = ContentType.NewPassword }
                             .testTag("auth_confirmPasswordField"),
                     )
 
@@ -342,7 +329,8 @@ private fun AuthContent(
                                 }
                             },
                         ),
-                        visualTransformation = remember { UkrainianPhoneVisualTransformation() },
+                        inputTransformation = UkrainianPhoneInputTransformation,
+                        outputTransformation = UkrainianPhoneOutputTransformation,
                     )
                 }
 
@@ -350,12 +338,13 @@ private fun AuthContent(
                 LoadingButton(
                     onClick = { onSubmit() },
                     isLoading = state.isLoading,
-                    enabled = !state.isGoogleLoading,
+                    enabled = state.socialLoading == null || state.password.isNotBlank() || state.email.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(.8f).testTag("auth_submitButton"),
                     label = { Text(if (state.isSignUpMode) strings.auth.submitSignUp else strings.auth.submitSignIn) },
                 )
 
-                if (BuildConfig.GOOGLE_SIGN_IN_ENABLED) {
+                @Suppress("SimplifyBooleanWithConstants")
+                if (BuildConfig.GOOGLE_SIGN_IN_ENABLED || BuildConfig.GITHUB_SIGN_IN_ENABLED) {
                     Row(
                         modifier = Modifier.fillMaxWidth(.8f).padding(vertical = Dimens.Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
@@ -365,30 +354,41 @@ private fun AuthContent(
                         BodyText(strings.authExtra.divider)
                         HorizontalDivider(modifier = Modifier.weight(1f))
                     }
-                    OutlinedButton(
-                        onClick = { onGoogleSignIn() },
-                        enabled = !state.isLoading && !state.isGoogleLoading,
-                        modifier = Modifier.fillMaxWidth(.8f).testTag("auth_googleSignInButton"),
-                    ) {
-                        if (state.isGoogleLoading) {
-                            CircularWavyProgressIndicator(
-                                modifier = Modifier.size(Dimens.IconSize.sm),
-                            )
-                        } else {
+                    if (BuildConfig.GOOGLE_SIGN_IN_ENABLED) {
+                        SocialSignInButton(
+                            label = strings.authExtra.continueWithGoogle,
+                            loading = state.socialLoading == SocialProvider.GOOGLE,
+                            enabled = !state.isBusy,
+                            onClick = { onSocialSignIn(SocialProvider.GOOGLE) },
+                            modifier = Modifier.testTag("auth_googleSignInButton"),
+                        ) {
                             Image(
                                 painter = painterResource(Res.drawable.ic_google_logo),
                                 contentDescription = null,
                                 modifier = Modifier.size(Dimens.IconSize.sm),
                             )
-                            Spacer(Modifier.width(Dimens.Spacing.md))
-                            Text(strings.authExtra.continueWithGoogle)
+                        }
+                    }
+                    if (BuildConfig.GITHUB_SIGN_IN_ENABLED) {
+                        SocialSignInButton(
+                            label = strings.authExtra.continueWithGithub,
+                            loading = state.socialLoading == SocialProvider.GITHUB,
+                            enabled = !state.isBusy,
+                            onClick = { onSocialSignIn(SocialProvider.GITHUB) },
+                            modifier = Modifier.testTag("auth_githubSignInButton"),
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_github_logo),
+                                contentDescription = null,
+                                modifier = Modifier.size(Dimens.IconSize.sm),
+                            )
                         }
                     }
 
-                    val googleError = state.googleError
-                    AnimatedVisibility(visible = googleError != null) {
+                    val socialError = state.socialError
+                    AnimatedVisibility(visible = socialError != null) {
                         CaptionText(
-                            text = googleError.orEmpty(),
+                            text = socialError.orEmpty(),
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.fillMaxWidth(.8f).padding(top = Dimens.Spacing.sm),
                         )
@@ -401,6 +401,102 @@ private fun AuthContent(
             }
         }
     }
+}
+
+/** Outlined "Continue with …" button: provider logo + label, or a spinner while that provider's flow runs. */
+@Composable
+private fun SocialSignInButton(
+    label: String,
+    loading: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    logo: @Composable () -> Unit,
+) {
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth(.8f)) {
+        if (loading) {
+            CircularWavyProgressIndicator(modifier = Modifier.size(Dimens.IconSize.sm))
+        } else {
+            logo()
+            Spacer(Modifier.width(Dimens.Spacing.md))
+            Text(label)
+        }
+    }
+}
+
+/** Callbacks of [PasswordResetDialog] — grouped so [AuthContent]'s signature stays readable. */
+private data class PasswordResetActions(
+    val onEmailChange: (String) -> Unit = {},
+    val onCodeChange: (String) -> Unit = {},
+    val onNewPasswordChange: (String) -> Unit = {},
+    val onSendCode: () -> Unit = {},
+    val onConfirm: () -> Unit = {},
+    val onDismiss: () -> Unit = {},
+)
+
+/**
+ * "Forgot password?" — step 1 asks for the email and sends a one-time code; step 2 takes that code
+ * plus a new password. Code-based so it works identically on every platform (no deep link needed).
+ */
+@Composable
+private fun PasswordResetDialog(state: PasswordResetState, actions: PasswordResetActions) {
+    val strings = LocalStrings.current
+
+    AlertDialog(
+        onDismissRequest = { if (!state.isLoading) actions.onDismiss() },
+        title = { Text(strings.authExtra.resetTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Spacing.md)) {
+                BodyText(
+                    if (state.codeSent) strings.authExtra.resetCodeSent(state.email) else strings.authExtra.resetBody,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (!state.codeSent) {
+                    OutlinedTextField(
+                        value = state.email,
+                        onValueChange = actions.onEmailChange,
+                        label = { Text(strings.auth.email) },
+                        singleLine = true,
+                        enabled = !state.isLoading,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { actions.onSendCode() }),
+                        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.EmailAddress }.testTag("authReset_emailField"),
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = state.code,
+                        onValueChange = actions.onCodeChange,
+                        label = { Text(strings.authExtra.resetCode) },
+                        singleLine = true,
+                        enabled = !state.isLoading,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.SmsOtpCode }.testTag("authReset_codeField"),
+                    )
+                    PasswordField(
+                        value = state.newPassword,
+                        onValueChange = actions.onNewPasswordChange,
+                        label = strings.authExtra.newPassword,
+                        enabled = !state.isLoading,
+                        onImeAction = { actions.onConfirm() },
+                        contentType = ContentType.NewPassword,
+                        modifier = Modifier.fillMaxWidth().testTag("authReset_newPasswordField"),
+                    )
+                }
+                state.error?.let { CaptionText(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            LoadingButton(
+                onClick = { if (state.codeSent) actions.onConfirm() else actions.onSendCode() },
+                isLoading = state.isLoading,
+                modifier = Modifier.testTag("authReset_confirmButton"),
+                label = { Text(if (state.codeSent) strings.authExtra.resetSave else strings.authExtra.resetSendCode) },
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = actions.onDismiss, enabled = !state.isLoading) { Text(strings.cancel) }
+        },
+    )
 }
 
 /** Wraps the sign-up-only fields shared by both halves of the form (around the always-visible password field). */
@@ -428,7 +524,9 @@ private fun Preview(state: AuthState) = AuthContent(
     onPhoneChange = {},
     onSwitchToSignUp = {},
     onSubmit = {},
-    onGoogleSignIn = {},
+    onSocialSignIn = {},
+    onForgotPassword = {},
+    resetActions = PasswordResetActions(),
     onToggleMode = {},
 )
 
@@ -477,6 +575,34 @@ private fun AuthScreenSignUpErrorsPreview() = DebtTrackerPreview(darkTheme = fal
             fullNameError = "Введіть ім'я",
             passwordError = "Пароль закороткий",
             confirmPasswordError = "Паролі не збігаються",
+        ),
+    )
+}
+
+@Preview
+@Composable
+private fun AuthScreenSocialLoadingPreview() = DebtTrackerPreview(darkTheme = true) {
+    Preview(AuthState(socialLoading = SocialProvider.GITHUB, socialError = null))
+}
+
+@Preview
+@Composable
+private fun AuthScreenSocialErrorPreview() = DebtTrackerPreview(darkTheme = false) {
+    Preview(AuthState(socialError = "Не вдалося увійти"))
+}
+
+@Preview
+@Composable
+private fun AuthScreenResetEmailPreview() = DebtTrackerPreview(darkTheme = false) {
+    Preview(AuthState(passwordReset = PasswordResetState(email = "test@example.com")))
+}
+
+@Preview
+@Composable
+private fun AuthScreenResetCodePreview() = DebtTrackerPreview(darkTheme = true) {
+    Preview(
+        AuthState(
+            passwordReset = PasswordResetState(email = "test@example.com", codeSent = true, code = "1234", error = "Невірний або прострочений код"),
         ),
     )
 }

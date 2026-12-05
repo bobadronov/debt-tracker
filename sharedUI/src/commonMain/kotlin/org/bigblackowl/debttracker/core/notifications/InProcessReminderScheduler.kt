@@ -29,10 +29,10 @@ class InProcessReminderScheduler(
 
         val next = HashMap<String, Job>()
         // Keep timers that are still wanted and haven't fired; cancel the rest.
-        jobs.forEach { (key, job) ->
+        jobs.forEach { [key, job] ->
             if (key in wanted && job.isActive) next[key] = job else job.cancel()
         }
-        wanted.forEach { (key, reminder) ->
+        wanted.forEach { [key, reminder] ->
             if (key in next) return@forEach
             next[key] = scope.launch {
                 delay((reminder.atEpochMillis - Clock.System.now().toEpochMilliseconds()).coerceAtLeast(0).milliseconds)
