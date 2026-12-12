@@ -181,6 +181,7 @@ jobs:
           name: debt-tracker-aab
           path: androidApp/build/outputs/bundle/release/*.aab
           if-no-files-found: error
+          retention-days: 1
 
       # R8 obfuscates the release bundle — ship the mapping so Play Console can
       # de-obfuscate crash stack traces (see `optimization { enable = true }` in androidApp/build.gradle.kts).
@@ -197,6 +198,7 @@ jobs:
             androidApp/build/outputs/mapping/release/usage.txt
             androidApp/build/outputs/mapping/release/configuration.txt
           if-no-files-found: error
+          retention-days: 30
 
 
   # ============================================================
@@ -321,6 +323,7 @@ jobs:
           name: debt-tracker-msi
           path: desktopApp/build/compose/binaries/main/msi/*.msi
           if-no-files-found: error
+          retention-days: 1
 
 
   # ============================================================
@@ -379,6 +382,7 @@ jobs:
           name: debt-tracker-deb
           path: desktopApp/build/compose/binaries/main/deb/*.deb
           if-no-files-found: error
+          retention-days: 1
 
 
   # ============================================================
@@ -456,6 +460,7 @@ jobs:
           name: ${{ matrix.artifact }}
           path: desktopApp/build/compose/binaries/main/dmg/*.dmg
           if-no-files-found: error
+          retention-days: 1
 
 
   # ============================================================
